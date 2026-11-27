@@ -3,7 +3,7 @@ from flask_login import LoginManager
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf import CSRFProtect
 
-from config import Config, DevConfig, TestConfig
+from config import DevConfig, ProductionConfig, TestConfig
 
 db = SQLAlchemy()
 login_manager = LoginManager()
@@ -13,7 +13,7 @@ csrf = CSRFProtect()
 
 
 def create_app(config_name="development"):
-    config_type = {"development": DevConfig, "testing": TestConfig, "production": Config}[config_name]
+    config_type = {"development": DevConfig, "testing": TestConfig, "production": ProductionConfig}[config_name]
     app = Flask(__name__)
     app.config.from_object(config_type)
     app.config.update(config_type.settings())

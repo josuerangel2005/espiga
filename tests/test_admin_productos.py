@@ -4,6 +4,7 @@ import io
 from decimal import Decimal
 
 import pytest
+from PIL import Image, PngImagePlugin
 
 
 @pytest.fixture
@@ -59,8 +60,18 @@ def _datos(categoria, **overrides):
     return data
 
 
-def _png(extra=64):
-    return b"\x89PNG\r\n\x1a\n" + b"0" * extra
+def _png(size=(2, 2)):
+    metadata = PngImagePlugin.PngInfo()
+    metadata.add_text("Comment", "Remove this metadata")
+    stream = io.BytesIO()
+    Image.new("RGB", size, "red").save(stream, format="PNG", pnginfo=metadata)
+    return stream.getvalue()
+
+
+@pytest.fixture
+def uploads(app, tmp_path):
+    app.config["UPLOAD_FOLDER"] = str(tmp_path)
+    return tmp_path
 
 
 def test_products_list_highlights_low_stock(admin_client, producto, categoria, db):
@@ -157,10 +168,9 @@ def test_delete_product_with_order_history_deactivates(admin_client, producto, d
     assert conservado is not None and conservado.activo is False
 
 
-def test_upload_product_image(app, admin_client, categoria, db, tmp_path):
+def test_upload_product_image(admin_client, categoria, db, uploads):
     from app.models import Producto
 
-    app.config["UPLOAD_FOLDER"] = str(tmp_path)
     data = _datos(categoria)
     data["imagen"] = (io.BytesIO(_png()), "pan.png")
 
@@ -171,17 +181,26 @@ def test_upload_product_image(app, admin_client, categoria, db, tmp_path):
 
     creado = db.session.scalar(db.select(Producto).filter_by(nombre="Baguette"))
     assert creado.imagen.startswith("img/productos/uploads/")
-    archivos = list(tmp_path.iterdir())
+    archivos = list(uploads.iterdir())
     assert len(archivos) == 1
     assert creado.imagen.endswith(archivos[0].name)
-    assert archivos[0].read_bytes() == _png()
+    assert archivos[0].name != "pan.png"
+    with Image.open(archivos[0]) as image:
+        assert image.format == "PNG"
+        assert image.size == (2, 2)
+        assert image.getpixel((0, 0)) == (255, 0, 0)
+        assert not image.info
 
 
-def test_upload_rejects_fake_image(admin_client, categoria, db):
+@pytest.mark.parametrize("payload", [
+    b"this is not an image",
+    b"\x89PNG\r\n\x1a\n" + b"not decodable",
+])
+def test_upload_rejects_fake_image(admin_client, categoria, db, uploads, payload):
     from app.models import Producto
 
     data = _datos(categoria)
-    data["imagen"] = (io.BytesIO(b"this is not an image"), "pan.png")
+    data["imagen"] = (io.BytesIO(payload), "pan.png")
 
     response = admin_client.post(
         "/admin/productos/nuevo", data=data, content_type="multipart/form-data",
@@ -189,9 +208,10 @@ def test_upload_rejects_fake_image(admin_client, categoria, db):
     assert response.status_code == 200
     assert "no es una imagen" in response.text
     assert db.session.scalar(db.select(Producto).filter_by(nombre="Baguette")) is None
+    assert list(uploads.iterdir()) == []
 
 
-def test_upload_rejects_bad_extension(admin_client, categoria, db):
+def test_upload_rejects_bad_extension(admin_client, categoria, db, uploads):
     from app.models import Producto
 
     data = _datos(categoria)
@@ -203,20 +223,26 @@ def test_upload_rejects_bad_extension(admin_client, categoria, db):
     assert response.status_code == 200
     assert "Formato de imagen no permitido" in response.text
     assert db.session.scalar(db.select(Producto).filter_by(nombre="Baguette")) is None
+    assert list(uploads.iterdir()) == []
 
 
-def test_upload_rejects_oversized_image(admin_client, categoria, db):
+@pytest.mark.parametrize("limit", ["bytes", "pixels"])
+def test_upload_rejects_oversized_image(admin_client, categoria, db, uploads, app, limit):
     from app.models import Producto
 
-    oversized = _png(2 * 1024 * 1024)
+    # Allow the multipart envelope through so the image byte limit is tested directly.
+    app.config["MAX_CONTENT_LENGTH"] = 3 * 1024 * 1024
+    oversized = _png() + b"0" * (2 * 1024 * 1024) if limit == "bytes" else _png((4001, 1))
     data = _datos(categoria)
     data["imagen"] = (io.BytesIO(oversized), "pan.png")
 
     response = admin_client.post(
         "/admin/productos/nuevo", data=data, content_type="multipart/form-data",
     )
-    assert response.status_code in (200, 413)
+    assert response.status_code == 200
+    assert "límite" in response.text
     assert db.session.scalar(db.select(Producto).filter_by(nombre="Baguette")) is None
+    assert list(uploads.iterdir()) == []
 
 
 def test_create_category(admin_client, db):

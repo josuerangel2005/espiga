@@ -40,3 +40,27 @@ def test_csrf_rejects_missing_tokens(client, app, pan):
     assert client.post("/registro", data={}).status_code == 400
     token = re.search(r'name="csrf-token" content="([^"]+)"', client.get("/").text)[1]
     assert client.post("/api/carrito/agregar", json=payload, headers={"X-CSRFToken": token}).status_code == 200
+
+
+def test_cart_model_checks_stock_and_availability(db, pan):
+    from app.models import Carrito, DomainError
+
+    cart = Carrito()
+    cart.cambiar_cantidad(pan.id, 3, acumular=True)
+    for cantidad, acumular in [(2, True), (5, False)]:
+        with pytest.raises(DomainError, match="existencias suficientes"):
+            cart.cambiar_cantidad(pan.id, cantidad, acumular=acumular)
+        assert cart.to_dict() == {str(pan.id): 3}
+    pan.activo = False
+    with pytest.raises(DomainError, match="no está disponible"):
+        cart.cambiar_cantidad(pan.id, 1, acumular=False)
+    assert cart.to_dict() == {str(pan.id): 3}
+
+
+def test_cart_model_limits_distinct_products(pan):
+    from app.models import Carrito, DomainError
+
+    cart = Carrito.from_dict({str(pan.id + i): 1 for i in range(1, 51)})
+    with pytest.raises(DomainError, match="50 productos distintos"):
+        cart.cambiar_cantidad(pan.id, 1, acumular=True)
+    assert len(cart.items) == 50

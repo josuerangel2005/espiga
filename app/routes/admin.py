@@ -9,7 +9,7 @@ templates documented in ``docs/ui-contract-admin.md``.
 import csv
 import io
 import os
-import secrets
+import unicodedata
 from datetime import datetime, timedelta, timezone
 
 from flask import (
@@ -17,7 +17,6 @@ from flask import (
     render_template, request, url_for,
 )
 from sqlalchemy import func
-from werkzeug.utils import secure_filename
 
 from app import db
 from app.forms.admin import CategoriaForm, ProductoForm
@@ -27,19 +26,13 @@ from app.models import (
 )
 from app.security import admin_required
 from app.services.reportes import GeneradorReportes
+from app.services.uploads import save_product_image
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 PERIODOS = ("dia", "semana", "mes")
 PERIODO_POR_DEFECTO = "dia"
 LOW_STOCK_THRESHOLD = 5
-MAX_IMAGE_BYTES = 2 * 1024 * 1024
-IMAGE_SIGNATURES = {
-    ".png": lambda data: data.startswith(b"\x89PNG\r\n\x1a\n"),
-    ".jpg": lambda data: data.startswith(b"\xff\xd8\xff"),
-    ".jpeg": lambda data: data.startswith(b"\xff\xd8\xff"),
-    ".webp": lambda data: len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP",
-}
 
 
 # --------------------------------------------------------------------------- helpers
@@ -97,31 +90,10 @@ def _fill_categoria_choices(form):
     form.categoria_id.choices = [(categoria.id, categoria.nombre) for categoria in _categorias()]
 
 
-def _es_imagen(extension, data):
-    check = IMAGE_SIGNATURES.get(extension)
-    return bool(check and check(data))
-
-
 def _guardar_imagen(archivo):
-    """Validate and persist an uploaded product image, returning its static path."""
-    if archivo is None or not getattr(archivo, "filename", ""):
-        return None
-    nombre_seguro = secure_filename(archivo.filename)
-    extension = f".{nombre_seguro.rsplit('.', 1)[-1].lower()}" if "." in nombre_seguro else ""
-    if extension not in IMAGE_SIGNATURES:
-        raise DomainError("Formato de imagen no permitido (png, jpg, jpeg, webp).")
-    data = archivo.read(MAX_IMAGE_BYTES + 1)
-    if len(data) > MAX_IMAGE_BYTES:
-        raise DomainError("La imagen supera el límite de 2 MB.")
-    if not _es_imagen(extension, data):
-        raise DomainError("El archivo no es una imagen válida.")
-    nombre = f"{secrets.token_hex(16)}{extension}"
     carpeta = current_app.config.get("UPLOAD_FOLDER") or os.path.join(
         current_app.static_folder, "img", "productos", "uploads")
-    os.makedirs(carpeta, exist_ok=True)
-    with open(os.path.join(carpeta, nombre), "wb") as salida:
-        salida.write(data)
-    return f"img/productos/uploads/{nombre}"
+    return save_product_image(archivo, carpeta)
 
 
 def _wants_json():
@@ -130,8 +102,14 @@ def _wants_json():
 
 def _csv_cell(value):
     """Neutralize spreadsheet formula injection without altering real values."""
-    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@"):
-        return "'" + value
+    if isinstance(value, str):
+        first_visible = next(
+            (char for char in value
+             if not char.isspace() and unicodedata.category(char) not in {"Cc", "Cf"}),
+            None,
+        )
+        if value.startswith(("\t", "\r")) or first_visible in {"=", "+", "-", "@"}:
+            return "'" + value
     return value
 
 

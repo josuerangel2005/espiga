@@ -16,6 +16,10 @@ class ItemCarrito:
     def producto(self):
         return db.session.get(Producto, self.producto_id)
 
+    def esta_disponible(self):
+        producto = self.producto
+        return producto is not None and producto.esta_disponible() and producto.stock >= self.cantidad
+
     def subtotal(self):
         producto = self.producto
         if producto is None:
@@ -58,6 +62,21 @@ class Carrito:
         if identifier not in self._items:
             raise DomainError("El producto no está en el carrito.")
         self._items[identifier] = ItemCarrito(identifier, _quantity(cantidad))
+
+    def cambiar_cantidad(self, producto_id, cantidad, *, acumular):
+        identifier = _product_id(producto_id)
+        producto = db.session.get(Producto, identifier)
+        if producto is None or not producto.esta_disponible():
+            raise DomainError("El producto no está disponible.")
+        current = self._items.get(identifier)
+        if not acumular and current is None:
+            raise DomainError("El producto no está en el carrito.")
+        total = _quantity(cantidad) + (current.cantidad if acumular and current else 0)
+        if total > producto.stock:
+            raise DomainError("No hay existencias suficientes.")
+        if len(self._items) + (current is None) > 50:
+            raise DomainError("El carrito admite hasta 50 productos distintos.")
+        self._items[identifier] = ItemCarrito(identifier, total)
 
     def vaciar(self):
         self._items.clear()

@@ -152,3 +152,16 @@ def test_csv_export_includes_orders_and_top_products(admin_client, producto, db)
 
 def test_csv_export_requires_admin(client):
     assert client.get("/admin/reportes.csv").status_code == 302
+
+
+@pytest.mark.parametrize("value", ["  =1", "\x01+1", "\u2003-1", " \x7f@name", "\ttext", "\rtext", " Plain"])
+def test_csv_export_sanitizes_cell_prefixes(admin_client, producto, db, value):
+    import csv
+    import io
+
+    producto.nombre = value
+    crear_pedido(db, producto)
+    response = admin_client.get("/admin/reportes.csv?periodo=mes")
+    assert response.status_code == 200
+    rows = list(csv.reader(io.StringIO(response.text, newline="")))
+    assert rows[-1] == [value if value == " Plain" else "'" + value, "1"]

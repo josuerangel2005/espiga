@@ -5,7 +5,7 @@ from flask_login import current_user, login_required
 
 from app import db
 from app.forms.pedidos import PedidoForm, PedidoVisitanteForm
-from app.models import Carrito, Cliente, DomainError, MetodoPedido, Pedido, Producto
+from app.models import Carrito, Cliente, DomainError, MetodoPedido, Pedido
 from app.services.pedidos import ServicioPedidos
 from app.services.whatsapp import ServicioWhatsApp
 
@@ -21,13 +21,12 @@ def _snapshot(cart):
     total = Decimal("0.00")
     for item in cart.items:
         product = item.producto
-        available = product is not None and product.esta_disponible() and product.stock >= item.cantidad
         subtotal = item.subtotal() if product is not None else Decimal("0.00")
         total += subtotal
         items.append(dict(producto_id=item.producto_id, cantidad=item.cantidad,
                           nombre=product.nombre if product is not None else "Producto eliminado",
                           precio=f"{product.precio:.2f}" if product is not None else None,
-                          subtotal=f"{subtotal:.2f}", disponible=available))
+                          subtotal=f"{subtotal:.2f}", disponible=item.esta_disponible()))
     return dict(items=items, total=f"{total:.2f}", count=sum(item["cantidad"] for item in items))
 
 
@@ -48,17 +47,8 @@ def _mutate(action):
         if action == "quitar":
             cart.quitar(identifier)
         else:
-            product = db.session.get(Producto, identifier)
-            if product is None or not product.esta_disponible():
-                raise DomainError("El producto no está disponible.")
-            if action == "agregar":
-                cart.agregar(product, data.get("cantidad", 1))
-            else:
-                cart.actualizar_cantidad(product, data.get("cantidad"))
-            if cart.to_dict()[str(identifier)] > product.stock:
-                raise DomainError("No hay existencias suficientes.")
-            if len(cart.items) > 50:
-                raise DomainError("El carrito admite hasta 50 productos distintos.")
+            adding = action == "agregar"
+            cart.cambiar_cantidad(identifier, data.get("cantidad", 1 if adding else None), acumular=adding)
     except DomainError as error:
         return {"error": str(error)}, 400
     session["carrito"] = cart.to_dict()

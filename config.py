@@ -1,8 +1,10 @@
+import logging
 import os
 from pathlib import Path
-from secrets import token_hex
 
 from dotenv import load_dotenv
+
+logger = logging.getLogger(__name__)
 
 
 class Config:
@@ -17,7 +19,9 @@ class Config:
         load_dotenv()
         return {
             "SECRET_KEY": os.getenv("SECRET_KEY"),
-            "SQLALCHEMY_DATABASE_URI": os.getenv("SQLALCHEMY_DATABASE_URI", "sqlite:///panaderia.db"),
+            "SQLALCHEMY_DATABASE_URI": (
+                os.getenv("SQLALCHEMY_DATABASE_URI") or os.getenv("DATABASE_URL") or "sqlite:///panaderia.db"
+            ),
             "WHATSAPP_NUMERO": os.getenv("WHATSAPP_NUMERO", ""),
         }
 
@@ -28,9 +32,16 @@ class DevConfig(Config):
     @classmethod
     def settings(cls):
         settings = super().settings()
-        settings["SECRET_KEY"] = settings["SECRET_KEY"] or token_hex(32)
+        if not settings["SECRET_KEY"]:
+            logger.warning("SECRET_KEY is unset; using the development-only default.")
+            settings["SECRET_KEY"] = "panaderia-development-only"
         settings["WHATSAPP_NUMERO"] = settings["WHATSAPP_NUMERO"] or "573001234567"
         return settings
+
+
+class ProductionConfig(Config):
+    SESSION_COOKIE_SECURE = True
+    REMEMBER_COOKIE_SECURE = True
 
 
 class TestConfig(Config):

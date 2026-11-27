@@ -1,4 +1,7 @@
 import re
+import sqlite3
+
+from sqlalchemy.exc import OperationalError
 
 from app import db
 from app.models import (
@@ -65,6 +68,13 @@ class ServicioPedidos:
             pedido.calcular_total()
             db.session.add(pedido)
             db.session.commit()
+        except OperationalError as error:
+            db.session.rollback()
+            if isinstance(error.orig, sqlite3.OperationalError) and (
+                getattr(error.orig, "sqlite_errorcode", 0) & 0xFF
+            ) in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                raise DomainError("No se pudo confirmar el pedido. Inténtalo de nuevo.") from error
+            raise
         except Exception:
             db.session.rollback()
             raise
