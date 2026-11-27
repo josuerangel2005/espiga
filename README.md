@@ -18,7 +18,7 @@ cp .env.example .env
 .venv/bin/python run.py
 ```
 
-Open <http://127.0.0.1:5000>. The seed creates the schema, sample categories and products, and the local administrator `admin@panaderia.local`. Set `ADMIN_PASSWORD` before the first seed to override the development password; rerunning the seed does not reset an existing account password.
+Open <http://127.0.0.1:5000>. The seed creates the schema, sample categories and products, and a local administrator. Set `ADMIN_EMAIL` to override the default `admin@example.com` and `ADMIN_PASSWORD` to override the development password before the first seed. Rerunning the seed with the same email does not reset its password. Changing the email does not rename the existing account.
 
 ## Environment variables
 
@@ -30,6 +30,7 @@ See [`.env.example`](.env.example). Set values in `.env` locally or in the proce
 | `SQLALCHEMY_DATABASE_URI` | Preferred SQLAlchemy connection URL. The default SQLite file is `instance/panaderia.db`. |
 | `DATABASE_URL` | Fallback URL when `SQLALCHEMY_DATABASE_URI` is unset or empty. |
 | `WHATSAPP_NUMERO` | Bakery WhatsApp number in international format, with digits only. Set the real number before taking orders. |
+| `ADMIN_EMAIL` | Seed administrator email. Defaults to `admin@example.com`. |
 | `ADMIN_PASSWORD` | Initial seed administrator password. Use a unique password outside local development. |
 
 ## Development vs production

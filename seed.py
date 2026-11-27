@@ -12,20 +12,21 @@ _SAMPLES = {
 }
 _SAMPLE_IMAGES = {"pan": "masa", "pasteles": "pastel", "galletas": "galleta", "bebidas": "cafe"}
 _PRODUCT_IMAGES = {"Baguette": "baguette"}
-_ADMIN_EMAIL = "admin@panaderia.local"
+_DEFAULT_ADMIN_EMAIL = "admin@example.com"
 
 
 def seed(app):
+    admin_email = os.getenv("ADMIN_EMAIL", _DEFAULT_ADMIN_EMAIL)
     with app.app_context():
         db.create_all()
-        admin = db.session.scalar(db.select(Usuario).filter_by(correo=_ADMIN_EMAIL))
+        admin = db.session.scalar(db.select(Usuario).filter_by(correo=admin_email))
         if admin is None:
             password = os.getenv("ADMIN_PASSWORD")
             if password is None and app.config.get("ALLOW_DEV_SEED_PASSWORD"):
                 password = "admin123"
             if not password:
                 raise RuntimeError("ADMIN_PASSWORD must be set outside local development.")
-            admin = Administrador(nombre="Administrador", correo=_ADMIN_EMAIL)
+            admin = Administrador(nombre="Administrador", correo=admin_email)
             admin.set_password(password)
             db.session.add(admin)
         elif not admin.es_admin():

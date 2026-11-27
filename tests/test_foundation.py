@@ -185,7 +185,7 @@ def test_seed_is_idempotent(app, db, monkeypatch):
     assert len(db.session.scalars(db.select(Categoria)).all()) == 4
     assert len(db.session.scalars(db.select(Producto)).all()) == 12
     admin = db.session.scalars(db.select(Usuario)).one()
-    assert admin.correo == "admin@panaderia.local"
+    assert admin.correo == "admin@example.com"
     assert admin.es_admin() and admin.verificar_password("seed-only-test-password")
 
 
