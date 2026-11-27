@@ -1,56 +1,92 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}Productos · Panel{% endblock %}
-{% block admin %}
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <h2 class="text-xl font-semibold">Productos</h2>
-    <a class="rounded bg-[var(--brand-crust)] px-3 py-2 text-white"
-       href="{{ url_for('admin.producto_nuevo') }}">Nuevo producto</a>
-  </div>
+{% from "components/_ui.html" import button, confirm_modal %}
+{% from "components/_icons.html" import icon %}
+{% from "admin/_macros.html" import money, producto_thumb %}
 
-  {% if productos %}
-    <div class="mt-6 overflow-x-auto">
-      <table class="w-full border-collapse text-sm">
-        <thead>
-          <tr class="border-b-2 border-[var(--brand-wheat)] text-left">
-            <th class="p-2">Producto</th>
-            <th class="p-2">Categoría</th>
-            <th class="p-2">Precio</th>
-            <th class="p-2">Inventario</th>
-            <th class="p-2">Estado</th>
-            <th class="p-2">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for producto in productos %}
-            <tr class="border-b border-[var(--brand-wheat)]/40 align-top">
-              <td class="p-2">{{ producto.nombre }}</td>
-              <td class="p-2">{{ producto.categoria.nombre }}</td>
-              <td class="p-2">${{ "%.2f"|format(producto.precio) }}</td>
-              <td class="p-2 {% if producto.stock <= low_stock %}font-bold text-red-700{% endif %}">
+{% block title %}Productos{% endblock %}
+
+{% block admin %}
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h2 class="font-serif text-4xl">Productos</h2>
+  {{ button('Nuevo producto', 'primary', href=url_for('admin.producto_nuevo'), icon='plus') }}
+</div>
+
+{% if productos %}
+  <div class="mt-5 overflow-x-auto rounded-xl border border-line bg-flour">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-[#f1e6d4] text-xs uppercase tracking-wide text-muted">
+        <tr>
+          <th scope="col" class="p-3">Producto</th>
+          <th scope="col" class="p-3">Categoría</th>
+          <th scope="col" class="p-3">Precio</th>
+          <th scope="col" class="p-3">Stock</th>
+          <th scope="col" class="p-3">Activo</th>
+          <th scope="col" class="p-3 text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for producto in productos %}
+          <tr class="border-t border-line">
+            <td class="p-3">
+              <div class="flex items-center gap-3">
+                {{ producto_thumb(producto) }}
+                <span class="font-semibold">{{ producto.nombre }}</span>
+              </div>
+            </td>
+            <td class="p-3 text-muted">{{ producto.categoria.nombre if producto.categoria else '—' }}</td>
+            <td class="p-3">{{ money(producto.precio) }}</td>
+            <td class="p-3">
+              {% if producto.stock <= low_stock %}
+                <span class="rounded bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">
+                  {{ producto.stock }} · Bajo
+                </span>
+                <span class="sr-only">¡Bajo stock!</span>
+              {% else %}
                 {{ producto.stock }}
-                {% if producto.stock <= low_stock %}<span class="text-xs">¡Bajo stock!</span>{% endif %}
-              </td>
-              <td class="p-2">{{ 'Activo' if producto.activo else 'Inactivo' }}</td>
-              <td class="p-2">
-                <div class="flex flex-wrap items-center gap-2">
-                  <a class="underline" href="{{ url_for('admin.producto_editar', producto_id=producto.id) }}">Editar</a>
-                  <form method="post" action="{{ url_for('admin.producto_toggle', producto_id=producto.id) }}">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="underline">{{ 'Desactivar' if producto.activo else 'Activar' }}</button>
-                  </form>
-                  <form method="post" action="{{ url_for('admin.producto_eliminar', producto_id=producto.id) }}"
-                        onsubmit="return confirm('¿Eliminar este producto?');">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="underline text-red-700">Eliminar</button>
-                  </form>
-                </div>
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  {% else %}
-    <p class="mt-6">Todavía no hay productos registrados.</p>
-  {% endif %}
+              {% endif %}
+            </td>
+            <td class="p-3">
+              <form method="post" action="{{ url_for('admin.producto_toggle', producto_id=producto.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit"
+                        role="switch"
+                        aria-checked="{{ 'true' if producto.activo else 'false' }}"
+                        aria-label="Activo: {{ producto.nombre }}"
+                        class="inline-flex h-6 w-11 items-center rounded-full px-0.5 transition-colors {{ 'bg-crust' if producto.activo else 'bg-line' }}">
+                  <span class="size-5 rounded-full bg-flour transition-transform {{ 'translate-x-5' if producto.activo else 'translate-x-0' }}"></span>
+                </button>
+                <span class="sr-only">{{ 'Activo' if producto.activo else 'Inactivo' }}</span>
+              </form>
+            </td>
+            <td class="p-3">
+              <div class="flex items-center justify-end gap-2">
+                <a href="{{ url_for('admin.producto_editar', producto_id=producto.id) }}"
+                   class="inline-flex items-center gap-1 text-sm underline underline-offset-4 hover:text-crust">
+                  {{ icon('pencil', 'size-4') }}
+                  <span>Editar</span>
+                </a>
+                <button type="button"
+                        class="rounded-lg p-2 text-red-800 hover:bg-red-50"
+                        data-modal-open="eliminar-producto-{{ producto.id }}"
+                        aria-label="Eliminar {{ producto.nombre }}">
+                  {{ icon('trash-2', 'size-4') }}
+                </button>
+              </div>
+              {{ confirm_modal(
+                   'eliminar-producto-' ~ producto.id,
+                   '¿Eliminar ' ~ producto.nombre ~ '?',
+                   'Se quitará del catálogo. Si ya tiene pedidos, solo se desactivará.',
+                   url_for('admin.producto_eliminar', producto_id=producto.id)
+                 ) }}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p class="mt-5 rounded-2xl border border-dashed border-line bg-flour p-8 text-center text-sm text-muted">
+    Todavía no hay productos. Crea el primero con «Nuevo producto».
+  </p>
+{% endif %}
 {% endblock %}

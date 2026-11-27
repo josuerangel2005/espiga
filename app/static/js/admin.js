@@ -49,10 +49,31 @@
     });
   });
 
+  // Show a local preview of the selected product image without uploading it.
+  document.querySelectorAll('input[type="file"][data-preview]').forEach(function (input) {
+    input.addEventListener("change", function () {
+      const target = document.getElementById(input.dataset.preview);
+      const file = input.files && input.files[0];
+      if (!target || !file) {
+        return;
+      }
+      const reader = new FileReader();
+      reader.addEventListener("load", function () {
+        target.src = reader.result;
+        target.classList.remove("hidden");
+      });
+      reader.readAsDataURL(file);
+    });
+  });
+
   const dashboard = document.getElementById("admin-dashboard");
   if (!dashboard || typeof Chart === "undefined") {
     return;
   }
+
+  // Align chart chrome with the bakery theme tokens.
+  Chart.defaults.color = "#726353";
+  Chart.defaults.borderColor = "#e4d9c9";
 
   const periodo = dashboard.dataset.periodo || "dia";
   fetch("/admin/api/graficas?periodo=" + encodeURIComponent(periodo), {
@@ -67,7 +88,7 @@
           type: "doughnut",
           data: {
             labels: data.metodos.labels,
-            datasets: [{ data: data.metodos.values, backgroundColor: ["#432b20", "#e3b24f"] }]
+            datasets: [{ data: data.metodos.values, backgroundColor: ["#7a4a24", "#d9a441"], borderColor: "#fffcf7", borderWidth: 2 }]
           },
           options: { responsive: true }
         });
@@ -77,7 +98,7 @@
           type: "bar",
           data: {
             labels: data.productos.labels,
-            datasets: [{ label: "Unidades vendidas", data: data.productos.values, backgroundColor: "#e3b24f" }]
+            datasets: [{ label: "Unidades vendidas", data: data.productos.values, backgroundColor: "#d9a441", borderColor: "#7a4a24", borderWidth: 1 }]
           },
           options: { responsive: true, scales: { y: { beginAtZero: true } } }
         });

@@ -1,34 +1,40 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}Clientes · Panel{% endblock %}
-{% block admin %}
-  <h2 class="text-xl font-semibold">Clientes registrados</h2>
 
-  {% if clientes %}
-    <div class="mt-6 overflow-x-auto">
-      <table class="w-full border-collapse text-sm">
-        <thead>
-          <tr class="border-b-2 border-[var(--brand-wheat)] text-left">
-            <th class="p-2">Nombre</th>
-            <th class="p-2">Correo</th>
-            <th class="p-2">Teléfono</th>
-            <th class="p-2">Registro</th>
-            <th class="p-2">Pedidos</th>
+{% block title %}Clientes{% endblock %}
+
+{% block admin %}
+<h2 class="font-serif text-4xl">Clientes</h2>
+
+{% if clientes %}
+  <div class="mt-6 overflow-x-auto rounded-xl border border-line bg-flour">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-[#f1e6d4] text-xs uppercase tracking-wide text-muted">
+        <tr>
+          <th scope="col" class="p-3">Nombre</th>
+          <th scope="col" class="p-3">Correo</th>
+          <th scope="col" class="p-3">Teléfono</th>
+          <th scope="col" class="p-3">Fecha de registro</th>
+          <th scope="col" class="p-3">Pedidos</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cliente, pedidos in clientes %}
+          <tr class="border-t border-line">
+            <td class="whitespace-nowrap p-3 font-semibold">{{ cliente.nombre }}</td>
+            <td class="whitespace-nowrap p-3">{{ cliente.correo }}</td>
+            <td class="whitespace-nowrap p-3">{{ cliente.telefono or '—' }}</td>
+            <td class="whitespace-nowrap p-3">
+              {{ cliente.fecha_registro.strftime('%d/%m/%Y') if cliente.fecha_registro else '—' }}
+            </td>
+            <td class="whitespace-nowrap p-3">{{ pedidos }}</td>
           </tr>
-        </thead>
-        <tbody>
-          {% for cliente, pedidos in clientes %}
-            <tr class="border-b border-[var(--brand-wheat)]/40">
-              <td class="p-2">{{ cliente.nombre }}</td>
-              <td class="p-2">{{ cliente.correo }}</td>
-              <td class="p-2">{{ cliente.telefono or '' }}</td>
-              <td class="p-2">{{ cliente.fecha_registro.strftime('%Y-%m-%d') if cliente.fecha_registro else '' }}</td>
-              <td class="p-2">{{ pedidos }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  {% else %}
-    <p class="mt-6">Todavía no hay clientes registrados.</p>
-  {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p class="mt-6 rounded-2xl border border-dashed border-line bg-flour p-8 text-center text-sm text-muted">
+    Todavía no hay clientes registrados.
+  </p>
+{% endif %}
 {% endblock %}

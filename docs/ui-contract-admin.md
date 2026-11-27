@@ -1,9 +1,10 @@
-# UI contract — Admin panel (T3)
+# UI contract — Admin panel (T4b)
 
-Provisional markup for the administration panel. It is written with Tailwind CDN classes and
-extends `base.html` through `admin/base_admin.html`. Endpoint names, template names, context
-keys, form field names, and the CSRF meta tag are the contract the v0 adaptation (T4) must
-preserve.
+Administration panel markup, adapted from the v0 design. `admin/base_admin.html` is a
+standalone document (it does not extend the storefront `base.html`) with its own sidebar shell,
+`<meta name="csrf-token">`, `static/css/app.css`, `static/js/main.js` and `static/js/admin.js`.
+Endpoint names, template names, context keys, form field names, and the CSRF meta tag are the
+contract this adaptation preserves.
 
 All routes live in the `admin` blueprint with `url_prefix="/admin"` and are protected by the
 `admin_required` decorator in `app/security.py`:
@@ -13,18 +14,33 @@ All routes live in the `admin` blueprint with `url_prefix="/admin"` and are prot
 
 ## CSRF
 
-`base.html` exposes `<meta name="csrf-token" content="...">`. Every HTML form includes the
-Flask-WTF CSRF field (`{{ form.hidden_tag() }}` or a hidden `csrf_token` input). JSON POSTs from
-`app/static/js/admin.js` send the token in the `X-CSRFToken` header (helper
-`window.adminPostJSON`). No user-supplied value is rendered with `|safe`.
+`admin/base_admin.html` exposes `<meta name="csrf-token" content="...">`. Every HTML form
+includes the Flask-WTF CSRF field (`{{ form.hidden_tag() }}` or a hidden `csrf_token` input).
+JSON POSTs from `app/static/js/admin.js` send the token in the `X-CSRFToken` header (helper
+`window.adminPostJSON`). No user-supplied value is rendered with `|safe`; `|safe` is only used
+inside the shared `icon()` macro for static SVG.
+
+## Shared macros
+
+The admin templates reuse the shared presentational macros instead of duplicating markup:
+
+- `components/_ui.html`: `button`, `estado_badge`, `metodo_badge`, `field_errors`,
+  `flash_messages`, `confirm_modal`.
+- `components/_icons.html`: `icon(name, class)` for inline lucide SVGs.
+- `admin/_macros.html`: admin-only helpers `brand`, `nav_link`, `money`, `producto_thumb`.
 
 ## Templates
 
 ### `admin/base_admin.html`
 
-Extends `base.html`. Defines the `admin` block for child content and a navigation bar with
-`admin.dashboard`, `admin.pedidos`, `admin.productos`, `admin.categorias`, `admin.clientes`, and
-`admin.exportar_csv`. No view-supplied variables.
+Standalone admin shell. Renders a two-column layout on `md+`
+(`md:grid md:grid-cols-[230px_1fr]`) with a sidebar (`bg-flour`, brand, section nav) and the
+content area. On mobile the sidebar collapses: a `md:hidden` button with `data-toggle="admin-nav"`
+controls the `#admin-nav` wrapper through `main.js` (toggles `hidden` and `aria-expanded`).
+Active section is derived from `request.endpoint` and marked with `aria-current="page"`. Blocks:
+`title`, `admin` (content), `scripts` (extra scripts, used by the dashboard for Chart.js).
+Defines no view context; navigation uses `admin.dashboard`, `admin.pedidos`,
+`admin.productos`, `admin.categorias`, `admin.clientes` and a link back to `catalogo.index`.
 
 ### `admin/dashboard.html` — `admin.dashboard` (`GET /admin`)
 
@@ -38,9 +54,13 @@ Context:
   - `comparacion`: `{"WEB": int, "WHATSAPP": int}`.
   - `top_productos`: list of `(nombre, unidades)` tuples, max 5.
 
-The period selector uses `?periodo=dia|semana|mes`. Loads Chart.js from CDN and
-`static/js/admin.js` (context element `#admin-dashboard` with `data-periodo`). Chart canvases:
-`#chart-metodos` (doughnut) and `#chart-productos` (bar).
+The period selector is rendered as three links to `?periodo=dia|semana|mes` (the current one is
+marked with `aria-current`), plus an "Exportar CSV" button linking to `admin.exportar_csv` with
+the current period. Chart.js loads from CDN in the `scripts` block and `static/js/admin.js`
+reads `#admin-dashboard[data-periodo]`. Chart canvases: `#chart-metodos` (doughnut, theme colors
+`#7a4a24` and `#d9a441`) and `#chart-productos` (bar, `#d9a441` with `#7a4a24` border). KPI cards
+cover the period, day, week, month, total and order count; the product ranking renders
+`<unidades> unidades` per row.
 
 ### `admin/pedidos.html` — `admin.pedidos` (`GET /admin/pedidos`)
 
@@ -65,9 +85,16 @@ and a state form targeting `admin.pedido_estado`.
 ### `admin/productos.html` — `admin.productos` (`GET /admin/productos`)
 
 Context: `productos` (all `Producto`, active or not) and `low_stock` (threshold `5`). Rows show
-name, category, price, stock, active state and actions: edit link, toggle form
-(`admin.producto_toggle`), delete form (`admin.producto_eliminar`). Stock `<= low_stock` is
-highlighted with the text `¡Bajo stock!` (RF-14).
+thumbnail, name, category, price, stock, active state and actions. Stock `<= low_stock` renders an
+amber `N · Bajo` pill plus the screen-reader text `¡Bajo stock!` (RF-14).
+
+Actions:
+
+- Edit link to `admin.producto_editar`.
+- Active toggle: a POST form to `admin.producto_toggle` whose submit button is a switch
+  (`role="switch"`, `aria-checked`, `aria-label="Activo: <nombre>"`).
+- Delete: an icon button (`data-modal-open`) that opens a shared `confirm_modal` dialog. The
+  dialog's POST form targets `admin.producto_eliminar` with the CSRF token.
 
 ### `admin/producto_form.html` — `admin.producto_nuevo` / `admin.producto_editar`
 
@@ -82,12 +109,26 @@ categories), `imagen` (optional file, one of png/jpg/jpeg/webp). Uploads are sto
 `current_app.config["UPLOAD_FOLDER"]` (2 MB limit, random filename, header-byte verification)
 and persisted on the product as `img/productos/uploads/<random>.<ext>`.
 
+The image input carries `data-preview="imagen-preview"`; `admin.js` reads the selected file with
+`FileReader` and shows it in `#imagen-preview` (the current image is preloaded on edit). The form
+does not render an `activo` field because `ProductoForm` has no such field; activation is toggled
+from the list.
+
 ### `admin/categorias.html` — `admin.categorias` (`GET|POST /admin/categorias`)
 
 Context: `categorias` (list, alphabetical) and `form` (`CategoriaForm`). The POST half creates a
-category. Form field: `nombre` (required, max 80, unique case-insensitive). Each row links to
-`admin.categoria_editar` and has a delete form (`admin.categoria_eliminar`). Deletion is refused
-with a flash message when the category still has products.
+category. Form field: `nombre` (required, max 80, unique case-insensitive).
+
+Each category row keeps its color-count pill and two actions:
+
+- Inline edit: a `<details>` disclosure whose summary is "Editar". The inner form posts `nombre`
+  to `admin.categoria_editar` with the CSRF token; "Cancelar" simply closes the disclosure.
+- Delete: an icon button (`data-modal-open`) that opens a shared `confirm_modal` dialog posting
+  to `admin.categoria_eliminar`. Deletion is refused with a flash message when the category still
+  has products.
+
+`admin.categoria_editar` also has a standalone page (`admin/categoria_form.html`) so the inline
+form degrades to a normal page if JavaScript is disabled.
 
 ### `admin/categoria_form.html` — `admin.categoria_editar` (`GET|POST /admin/categorias/<int:categoria_id>/editar`)
 
@@ -98,7 +139,25 @@ Context: `form` (`CategoriaForm`) and `categoria`. Field: `nombre`.
 Context: `clientes`, list of `(Cliente, pedidos)` tuples where `pedidos` is the number of orders
 placed by that client. Columns: nombre, correo, teléfono, fecha_registro, pedidos (RF-18).
 
-## JSON endpoints
+## v0 adaptation notes
+
+The v0 admin export in `.v0/` is a Next.js/React prototype. Only its markup and Tailwind classes
+were translated; React components, shadcn/base-ui primitives, `cva` variants, and mock data were
+not ported. Deliberate differences from v0:
+
+- The dashboard period control is three links (`?periodo=…`) rather than a `<select>` so it works
+  without JavaScript; the CSV button keeps the current period.
+- The popular-products ranking has no "Ingresos" column: the view context exposes only
+  `(nombre, unidades)`, not per-product revenue.
+- The product form has no "activo" checkbox: `ProductoForm` does not define that field.
+- Category editing is inline with a `<details>` disclosure (v0 used an inline state toggle); the
+  standalone edit page remains available.
+- Delete confirmations use the shared `confirm_modal` macro (POST form + CSRF) instead of v0's
+  client-side dialog state.
+- The pedidos table becomes a stack of cards on mobile (`grid` rows) and a real table on `lg+`.
+- The image preview is client-side only; the file is not uploaded until the form is submitted.
+
+
 
 ### `admin.datos_graficas` (`GET /admin/api/graficas?periodo=dia|semana|mes`)
 

@@ -1,71 +1,112 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}Resumen · Panel{% endblock %}
+{% from "components/_ui.html" import button %}
+{% from "components/_icons.html" import icon %}
+{% from "admin/_macros.html" import money %}
+
+{% block title %}Panel general{% endblock %}
+
 {% block admin %}
-  <div id="admin-dashboard" data-periodo="{{ periodo }}">
-    <section aria-label="Selector de período" class="mb-6">
-      <h2 class="text-lg font-semibold">Ventas por período</h2>
-      <p class="mt-2 flex flex-wrap gap-3 text-sm">
+<div id="admin-dashboard" data-periodo="{{ periodo }}">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <h2 class="font-serif text-4xl">Panel general</h2>
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="flex items-center gap-1 rounded-full border border-line bg-flour p-1"
+           role="group" aria-label="Período de ventas">
         {% for opcion in periodos %}
-          <a class="underline {% if opcion == periodo %}font-bold{% endif %}"
-             {% if opcion == periodo %}aria-current="true"{% endif %}
-             href="{{ url_for('admin.dashboard', periodo=opcion) }}">
-            {{ {'dia': 'Hoy', 'semana': 'Esta semana', 'mes': 'Este mes'}[opcion] }}
+          <a href="{{ url_for('admin.dashboard', periodo=opcion) }}"
+             class="rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-wide {{ 'bg-crust text-white' if opcion == periodo else 'text-muted hover:bg-cream' }}"
+             {% if opcion == periodo %}aria-current="true"{% endif %}>
+            {% if opcion == 'dia' %}Día{% elif opcion == 'semana' %}Semana{% else %}Mes{% endif %}
           </a>
         {% endfor %}
-      </p>
-    </section>
-
-    <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Indicadores">
-      <article class="rounded border border-[var(--brand-wheat)] bg-white/60 p-4">
-        <h2 class="text-sm font-semibold">Ventas del período</h2>
-        <p class="mt-1 text-2xl">${{ "%.2f"|format(resumen.ventas_periodo) }}</p>
-      </article>
-      <article class="rounded border border-[var(--brand-wheat)] bg-white/60 p-4">
-        <h2 class="text-sm font-semibold">Total vendido</h2>
-        <p class="mt-1 text-2xl">${{ "%.2f"|format(resumen.total_vendido) }}</p>
-      </article>
-      <article class="rounded border border-[var(--brand-wheat)] bg-white/60 p-4">
-        <h2 class="text-sm font-semibold">Pedidos</h2>
-        <p class="mt-1 text-2xl">{{ resumen.numero_pedidos }}</p>
-      </article>
-      <article class="rounded border border-[var(--brand-wheat)] bg-white/60 p-4">
-        <h2 class="text-sm font-semibold">Web vs. WhatsApp</h2>
-        <p class="mt-1 text-sm">Web: <strong>{{ resumen.comparacion.WEB }}</strong></p>
-        <p class="text-sm">WhatsApp: <strong>{{ resumen.comparacion.WHATSAPP }}</strong></p>
-      </article>
-    </section>
-
-    <section class="mt-6 grid gap-4 sm:grid-cols-2" aria-label="Ventas de hoy, semana y mes">
-      <p class="rounded border border-[var(--brand-wheat)] p-4">Hoy: <strong>${{ "%.2f"|format(resumen.ventas_dia) }}</strong></p>
-      <p class="rounded border border-[var(--brand-wheat)] p-4">Semana: <strong>${{ "%.2f"|format(resumen.ventas_semana) }}</strong></p>
-      <p class="rounded border border-[var(--brand-wheat)] p-4">Mes: <strong>${{ "%.2f"|format(resumen.ventas_mes) }}</strong></p>
-    </section>
-
-    <section class="mt-8" aria-label="Productos más vendidos">
-      <h2 class="text-lg font-semibold">Productos más vendidos</h2>
-      {% if resumen.top_productos %}
-        <ol class="mt-2 list-decimal space-y-1 pl-6">
-          {% for nombre, unidades in resumen.top_productos %}
-            <li>{{ nombre }} — {{ unidades }} unidades</li>
-          {% endfor %}
-        </ol>
-      {% else %}
-        <p class="mt-2 text-sm">Todavía no hay ventas registradas.</p>
-      {% endif %}
-    </section>
-
-    <section class="mt-8 grid gap-8 lg:grid-cols-2" aria-label="Gráficas de ventas">
-      <div>
-        <h2 class="text-lg font-semibold">Pedidos por método</h2>
-        <canvas id="chart-metodos" height="180" aria-label="Pedidos por método"></canvas>
       </div>
-      <div>
-        <h2 class="text-lg font-semibold">Productos más vendidos</h2>
-        <canvas id="chart-productos" height="180" aria-label="Productos más vendidos"></canvas>
+      {{ button('Exportar CSV', 'primary', href=url_for('admin.exportar_csv', periodo=periodo), icon='download') }}
+    </div>
+  </div>
+
+  <div class="my-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div class="rounded-xl border border-line bg-flour p-4">
+      <p class="text-xs text-muted">Ventas del período</p>
+      <strong class="mt-2 block text-xl">{{ money(resumen.ventas_periodo) }}</strong>
+    </div>
+    <div class="rounded-xl border border-line bg-flour p-4">
+      <p class="text-xs text-muted">Hoy</p>
+      <strong class="mt-2 block text-xl">{{ money(resumen.ventas_dia) }}</strong>
+    </div>
+    <div class="rounded-xl border border-line bg-flour p-4">
+      <p class="text-xs text-muted">Semana</p>
+      <strong class="mt-2 block text-xl">{{ money(resumen.ventas_semana) }}</strong>
+    </div>
+    <div class="rounded-xl border border-line bg-flour p-4">
+      <p class="text-xs text-muted">Mes</p>
+      <strong class="mt-2 block text-xl">{{ money(resumen.ventas_mes) }}</strong>
+    </div>
+    <div class="rounded-xl border border-line bg-flour p-4">
+      <p class="text-xs text-muted">Total vendido</p>
+      <strong class="mt-2 block text-xl">{{ money(resumen.total_vendido) }}</strong>
+    </div>
+    <div class="rounded-xl border border-line bg-flour p-4">
+      <p class="text-xs text-muted">Pedidos</p>
+      <strong class="mt-2 block text-xl">{{ resumen.numero_pedidos }}</strong>
+      <p class="mt-2 text-xs text-muted">
+        Web: <strong class="text-cocoa">{{ resumen.comparacion.WEB }}</strong>
+        · WhatsApp: <strong class="text-cocoa">{{ resumen.comparacion.WHATSAPP }}</strong>
+      </p>
+    </div>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-2">
+    <section class="rounded-2xl border border-line bg-flour p-5 sm:p-7">
+      <h2 class="font-serif text-xl">Evolución de ventas</h2>
+      <div class="relative mt-4 grid h-40 place-content-center rounded-lg border border-dashed border-line bg-cream text-center text-muted">
+        <div class="flex flex-col items-center gap-2">
+          {{ icon('chart-no-axes-combined', 'size-6') }}
+          <span class="text-xs">Espacio para el gráfico · {{ periodo }}</span>
+        </div>
+        <canvas id="chart-productos" class="absolute inset-0 p-2" role="img" aria-label="Evolución de ventas por producto"></canvas>
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-line bg-flour p-5 sm:p-7">
+      <h2 class="font-serif text-xl">Web y WhatsApp</h2>
+      <div class="relative mt-4 grid h-40 place-content-center rounded-lg border border-dashed border-line bg-cream text-center text-muted">
+        <div class="flex flex-col items-center gap-2">
+          {{ icon('chart-pie', 'size-6') }}
+          <span class="text-xs">Espacio para el gráfico · {{ periodo }}</span>
+        </div>
+        <canvas id="chart-metodos" class="absolute inset-0 p-2" role="img" aria-label="Pedidos por método de pedido"></canvas>
       </div>
     </section>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+  <section class="mt-5 overflow-x-auto rounded-2xl border border-line bg-flour p-5 sm:p-7">
+    <h2 class="font-serif text-2xl">Productos más populares</h2>
+    {% if resumen.top_productos %}
+      <table class="mt-4 w-full text-left text-sm">
+        <thead class="text-xs uppercase tracking-wide text-muted">
+          <tr>
+            <th scope="col" class="p-2">Posición</th>
+            <th scope="col" class="p-2">Producto</th>
+            <th scope="col" class="p-2">Unidades</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for producto, unidades in resumen.top_productos %}
+            <tr class="border-t border-line">
+              <td class="p-2 text-muted">{{ loop.index }}</td>
+              <td class="p-2 font-semibold">{{ producto }}</td>
+              <td class="p-2">{{ unidades }} unidades</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="mt-4 text-sm text-muted">Todavía no hay ventas en este período.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 {% endblock %}

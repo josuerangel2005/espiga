@@ -1,32 +1,81 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}{{ 'Editar producto' if producto else 'Nuevo producto' }} · Panel{% endblock %}
+{% from "components/_ui.html" import button, field_errors %}
+{% from "components/_icons.html" import icon %}
+
+{% block title %}{{ 'Editar producto' if producto else 'Nuevo producto' }}{% endblock %}
+
 {% block admin %}
-  <p class="text-sm"><a class="underline" href="{{ url_for('admin.productos') }}">← Volver a productos</a></p>
-  <h2 class="mt-2 text-xl font-semibold">{{ 'Editar producto' if producto else 'Nuevo producto' }}</h2>
+<a href="{{ url_for('admin.productos') }}"
+   class="inline-flex items-center gap-2 text-sm underline underline-offset-4 hover:text-crust">
+  {{ icon('arrow-left', 'size-4') }}
+  <span>Volver a productos</span>
+</a>
 
-  <form method="post" enctype="multipart/form-data" class="mt-4 max-w-xl space-y-4">
-    {{ form.hidden_tag() }}
-    {% for field in [form.nombre, form.descripcion, form.ingredientes, form.precio, form.stock, form.categoria_id, form.imagen] %}
-      <div>
-        {{ field.label(class="block text-sm font-semibold") }}
-        {{ field(class="mt-1 w-full rounded border px-3 py-2") }}
-        {% for error in field.errors %}
-          <p class="mt-1 text-sm text-red-700">{{ error }}</p>
-        {% endfor %}
-      </div>
-    {% endfor %}
-    <button type="submit" class="rounded bg-[var(--brand-crust)] px-4 py-2 text-white">Guardar</button>
-  </form>
+<h2 class="mt-3 font-serif text-4xl">{{ 'Editar producto' if producto else 'Nuevo producto' }}</h2>
 
-  {% if producto and producto.imagen %}
-    <div class="mt-6">
-      <h3 class="text-sm font-semibold">Imagen actual</h3>
-      <img src="{{ url_for('static', filename=producto.imagen) }}" alt="Imagen de {{ producto.nombre }}"
-           class="mt-2 h-32 w-32 rounded object-cover">
+{% set input_class = 'w-full rounded-lg border border-line bg-flour px-3 py-2.5 text-sm' %}
+{% set imagen_actual = producto.imagen if producto and producto.imagen else None %}
+
+<form method="post" enctype="multipart/form-data"
+      action="{{ url_for('admin.producto_editar', producto_id=producto.id) if producto else url_for('admin.producto_nuevo') }}"
+      class="mt-5 grid max-w-2xl gap-4 rounded-2xl border border-line bg-flour p-5 text-sm">
+  {{ form.hidden_tag() }}
+
+  <div>
+    <label for="{{ form.nombre.id }}" class="mb-1 block font-semibold">{{ form.nombre.label.text }}</label>
+    {{ form.nombre(class=input_class) }}
+    {{ field_errors(form.nombre) }}
+  </div>
+
+  <div>
+    <label for="{{ form.descripcion.id }}" class="mb-1 block font-semibold">{{ form.descripcion.label.text }}</label>
+    {{ form.descripcion(class=input_class, rows="3") }}
+    {{ field_errors(form.descripcion) }}
+  </div>
+
+  <div>
+    <label for="{{ form.ingredientes.id }}" class="mb-1 block font-semibold">{{ form.ingredientes.label.text }}</label>
+    {{ form.ingredientes(class=input_class, rows="3") }}
+    {{ field_errors(form.ingredientes) }}
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <label for="{{ form.precio.id }}" class="mb-1 block font-semibold">{{ form.precio.label.text }}</label>
+      {{ form.precio(class=input_class, type="number", step="0.01", min="0") }}
+      {{ field_errors(form.precio) }}
     </div>
-  {% endif %}
+    <div>
+      <label for="{{ form.stock.id }}" class="mb-1 block font-semibold">{{ form.stock.label.text }}</label>
+      {{ form.stock(class=input_class, type="number", min="0") }}
+      {{ field_errors(form.stock) }}
+    </div>
+  </div>
 
-  {% if not categorias %}
-    <p class="mt-6 text-sm text-red-700">Crea una categoría antes de registrar productos.</p>
-  {% endif %}
+  <div>
+    <label for="{{ form.categoria_id.id }}" class="mb-1 block font-semibold">{{ form.categoria_id.label.text }}</label>
+    {{ form.categoria_id(class=input_class) }}
+    {{ field_errors(form.categoria_id) }}
+    {% if not categorias %}
+      <p class="mt-1 text-xs text-red-800" role="alert">
+        No hay categorías. Crea una antes de guardar un producto.
+      </p>
+    {% endif %}
+  </div>
+
+  <div>
+    <label for="{{ form.imagen.id }}" class="mb-1 block font-semibold">{{ form.imagen.label.text }}</label>
+    {{ form.imagen(class=input_class, accept="image/*", data_preview="imagen-preview") }}
+    {{ field_errors(form.imagen) }}
+    <img id="imagen-preview"
+         alt="Vista previa del producto"
+         class="mt-2 h-28 w-36 rounded-lg border border-line object-cover {{ '' if imagen_actual else 'hidden' }}"
+         {% if imagen_actual %}src="{{ url_for('static', filename=imagen_actual) }}"{% endif %}>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-3 pt-2">
+    {{ button('Guardar producto', 'primary', type='submit') }}
+    {{ button('Cancelar', 'outline', href=url_for('admin.productos')) }}
+  </div>
+</form>
 {% endblock %}

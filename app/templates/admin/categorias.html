@@ -1,47 +1,72 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}Categorías · Panel{% endblock %}
+{% from "components/_ui.html" import button, field_errors, confirm_modal %}
+{% from "components/_icons.html" import icon %}
+
+{% block title %}Categorías{% endblock %}
+
 {% block admin %}
-  <h2 class="text-xl font-semibold">Categorías</h2>
+<h2 class="font-serif text-4xl">Categorías</h2>
 
-  <form method="post" action="{{ url_for('admin.categorias') }}" class="mt-4 flex flex-wrap items-end gap-3">
+<section class="mt-6 max-w-2xl rounded-2xl border border-line bg-flour p-5">
+  <form method="post" action="{{ url_for('admin.categorias') }}" class="flex flex-wrap items-end gap-3">
     {{ form.hidden_tag() }}
-    <label class="text-sm">{{ form.nombre.label.text }}
-      {{ form.nombre(class="ml-1 rounded border px-3 py-2") }}
-    </label>
-    <button type="submit" class="rounded bg-[var(--brand-crust)] px-3 py-2 text-white">Crear categoría</button>
+    <div class="min-w-48 flex-1">
+      <label for="{{ form.nombre.id }}" class="mb-1 block text-xs font-semibold text-muted">Nueva categoría</label>
+      {{ form.nombre(class="w-full rounded-lg border border-line bg-flour px-3 py-2.5 text-sm", required=true) }}
+      {{ field_errors(form.nombre) }}
+    </div>
+    {{ button('Crear', 'primary', type='submit', icon='plus') }}
   </form>
-  {% for error in form.nombre.errors %}
-    <p class="mt-1 text-sm text-red-700">{{ error }}</p>
-  {% endfor %}
+</section>
 
-  {% if categorias %}
-    <table class="mt-6 w-full border-collapse text-sm">
-      <thead>
-        <tr class="border-b-2 border-[var(--brand-wheat)] text-left">
-          <th class="p-2">Categoría</th>
-          <th class="p-2">Productos</th>
-          <th class="p-2">Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for categoria in categorias %}
-          <tr class="border-b border-[var(--brand-wheat)]/40">
-            <td class="p-2">{{ categoria.nombre }}</td>
-            <td class="p-2">{{ categoria.productos|length }}</td>
-            <td class="p-2">
-              <div class="flex flex-wrap items-center gap-3">
-                <a class="underline" href="{{ url_for('admin.categoria_editar', categoria_id=categoria.id) }}">Editar</a>
-                <form method="post" action="{{ url_for('admin.categoria_eliminar', categoria_id=categoria.id) }}">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <button type="submit" class="underline text-red-700">Eliminar</button>
-                </form>
-              </div>
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <p class="mt-6">Todavía no hay categorías registradas.</p>
-  {% endif %}
+{% if categorias %}
+  <ul class="mt-5 max-w-2xl">
+    {% for categoria in categorias %}
+      <li class="flex flex-wrap items-center gap-3 border-t border-line py-3">
+        <span class="mr-auto font-semibold">{{ categoria.nombre }}</span>
+        <span class="rounded-full border border-line px-2 py-0.5 text-xs text-muted">
+          {{ categoria.productos|length }} {{ 'producto' if categoria.productos|length == 1 else 'productos' }}
+        </span>
+
+        <details class="text-sm">
+          <summary class="inline-flex cursor-pointer items-center gap-1 underline underline-offset-4 hover:text-crust">
+            {{ icon('pencil', 'size-4') }}
+            <span>Editar</span>
+          </summary>
+          <form method="post"
+                action="{{ url_for('admin.categoria_editar', categoria_id=categoria.id) }}"
+                class="mt-2 flex flex-wrap items-center gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="sr-only" for="categoria-nombre-{{ categoria.id }}">Nombre de la categoría</label>
+            <input id="categoria-nombre-{{ categoria.id }}" type="text" name="nombre"
+                   value="{{ categoria.nombre }}" required maxlength="80"
+                   class="min-w-40 flex-1 rounded-lg border border-line bg-flour px-3 py-1.5 text-sm">
+            {{ button('Guardar', 'primary', type='submit') }}
+            <a href="{{ url_for('admin.categorias') }}"
+               class="rounded-lg border border-line px-4 py-2.5 text-sm font-semibold text-crust hover:bg-cream">
+              Cancelar
+            </a>
+          </form>
+        </details>
+
+        <button type="button"
+                class="rounded-lg p-2 text-red-800 hover:bg-red-50"
+                data-modal-open="eliminar-categoria-{{ categoria.id }}"
+                aria-label="Eliminar {{ categoria.nombre }}">
+          {{ icon('trash-2', 'size-4') }}
+        </button>
+        {{ confirm_modal(
+             'eliminar-categoria-' ~ categoria.id,
+             '¿Eliminar ' ~ categoria.nombre ~ '?',
+             'Solo se puede eliminar una categoría que no tenga productos.',
+             url_for('admin.categoria_eliminar', categoria_id=categoria.id)
+           ) }}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="mt-5 max-w-2xl rounded-2xl border border-dashed border-line bg-flour p-8 text-center text-sm text-muted">
+    Todavía no hay categorías. Crea la primera arriba.
+  </p>
+{% endif %}
 {% endblock %}

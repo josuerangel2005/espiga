@@ -1,0 +1,38 @@
+{# Admin-only presentational macros. Shared UI macros stay in components/. #}
+{% from "components/_icons.html" import icon %}
+
+
+{% macro brand() %}
+<a href="{{ url_for('catalogo.index') }}" class="inline-flex items-center gap-3 text-cocoa">
+  <span class="grid size-11 place-items-center rounded-full border border-crust/30 bg-cream text-crust">
+    {{ icon('wheat', 'size-5') }}
+  </span>
+  <span class="leading-tight">
+    <span class="block text-[10px] font-bold uppercase tracking-[.2em] text-muted">Panadería</span>
+    <span class="block font-serif text-xl font-semibold">La Espiga</span>
+  </span>
+</a>
+{% endmacro %}
+
+
+{% macro nav_link(endpoint, label, icon_name, match=None) %}
+  {% set activo = request.endpoint == endpoint or (match and request.endpoint and request.endpoint.startswith(match)) %}
+  <a href="{{ url_for(endpoint) }}"
+     class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors {{ 'bg-crust text-white' if activo else 'text-cocoa hover:bg-cream' }}"
+     {% if activo %}aria-current="page"{% endif %}>
+    {{ icon(icon_name, 'size-5') }}
+    <span>{{ label }}</span>
+  </a>
+{% endmacro %}
+
+
+{% macro money(value) %}${{ '%.2f'|format(value) }}{% endmacro %}
+
+
+{% macro producto_thumb(producto) %}
+  {% set imagen = producto.imagen or 'img/productos/placeholder.svg' %}
+  <img src="{{ url_for('static', filename=imagen) }}"
+       alt=""
+       class="size-10 rounded object-cover border border-line bg-cream"
+       loading="lazy">
+{% endmacro %}
