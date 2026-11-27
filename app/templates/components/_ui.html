@@ -1,0 +1,58 @@
+{% from 'components/_icons.html' import icon as svg %}
+{% macro button(label, variant="primary", type="button", href=None, icon=None, attrs={}) %}
+  {% set colors = {
+    'primary': 'bg-crust text-white hover:bg-cocoa',
+    'outline': 'border border-line bg-flour text-crust hover:border-crust',
+    'ghost': 'text-crust hover:bg-cream',
+    'danger': 'bg-red-800 text-white hover:bg-red-900',
+    'whatsapp': 'bg-green-800 text-white hover:bg-green-900'
+  } %}
+  {% set classes = 'inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold ' ~ colors.get(variant, colors.primary) ~ ' ' ~ attrs.get('class', '') %}
+  {% set tag = 'a' if href is not none else 'button' %}
+  <{{ tag }} class="{{ classes }}"{% if href is not none %} href="{{ href }}"{% else %} type="{{ type }}"{% endif %}{% for key, value in attrs.items() if key != 'class' %} {{ {key: value}|xmlattr(false) }}{% endfor %}>{{ svg(icon, 'size-4') if icon }}{{ label }}</{{ tag }}>
+{% endmacro %}
+
+{% macro estado_badge(estado) %}
+  {% set value = estado.value|default(estado) %}
+  {% set states = {
+    'PENDIENTE': ('Pendiente', 'bg-amber-100 text-amber-900'),
+    'EN_PREPARACION': ('En preparación', 'bg-orange-100 text-orange-900'),
+    'LISTO': ('Listo', 'bg-sky-100 text-sky-900'),
+    'ENTREGADO': ('Entregado', 'bg-green-100 text-green-900'),
+    'CANCELADO': ('Cancelado', 'bg-red-100 text-red-900')
+  } %}
+  {% set label, colors = states.get(value, (value, 'bg-cream text-cocoa')) %}
+  <span class="inline-block rounded-full px-2.5 py-1 text-xs font-semibold {{ colors }}">{{ label }}</span>
+{% endmacro %}
+
+{% macro metodo_badge(metodo) %}
+  {% set value = metodo.value|default(metodo) %}
+  <span class="inline-block rounded-full px-2.5 py-1 text-xs font-semibold {{ 'bg-green-100 text-green-900' if value == 'WHATSAPP' else 'bg-cream text-crust' }}">{{ 'WhatsApp' if value == 'WHATSAPP' else 'Web' if value == 'WEB' else value }}</span>
+{% endmacro %}
+
+{% macro field_errors(field, id=None) %}
+  {% if field.errors %}
+    <ul id="{{ id|default(field.id, true) }}-errors" class="mt-1 text-sm text-red-800">
+      {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+{% endmacro %}
+
+{% macro flash_messages() %}
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    {% set error = category in ('error', 'danger') %}
+    <p role="{{ 'alert' if error else 'status' }}" class="mb-3 rounded-lg border p-3 text-sm {{ 'border-red-200 bg-red-50 text-red-900' if error else 'border-line bg-flour' }}">{{ message }}</p>
+  {% endfor %}
+{% endmacro %}
+
+{% macro confirm_modal(id, title, body, action_url) %}
+  <dialog id="{{ id }}" aria-labelledby="{{ id }}-title" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-flour p-6 text-cocoa backdrop:bg-cocoa/50">
+    <h2 id="{{ id }}-title" class="text-2xl">{{ title }}</h2>
+    <p class="mt-3 text-muted">{{ body }}</p>
+    <form action="{{ action_url }}" method="post" class="mt-5 flex flex-wrap justify-end gap-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ button('Cancelar', 'outline', attrs={'data-modal-close': '', 'autofocus': 'autofocus'}) }}
+      {{ button('Confirmar', 'danger', type='submit') }}
+    </form>
+  </dialog>
+{% endmacro %}

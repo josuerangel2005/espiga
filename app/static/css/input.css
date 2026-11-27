@@ -1,0 +1,42 @@
+@import "tailwindcss";
+@source "../../templates";
+@theme {
+  --color-crust: #7a4a24;
+  --color-cocoa: #3b2416;
+  --color-cream: #fbf6ee;
+  --color-gold: #d9a441;
+  --color-flour: #fffcf7;
+  --color-line: #e4d9c9;
+  --color-muted: #726353;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-sans: Arial, Helvetica, sans-serif;
+}
+@layer base {
+  body {
+    @apply bg-cream text-cocoa antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-4 outline-crust;
+  }
+  button,
+  summary,
+  select {
+    @apply cursor-pointer;
+  }
+  button:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-serif;
+  }
+  input,
+  textarea,
+  select {
+    @apply min-w-0;
+  }
+  html {
+    @apply scroll-smooth motion-reduce:scroll-auto;
+  }
+}

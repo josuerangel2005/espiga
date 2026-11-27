@@ -35,7 +35,10 @@ def test_web_checkout_and_history(client, app, db, cart):
     assert response.location == f"/pedido/{order.id}/confirmado"
     assert order.usuario_id == user.id and order.metodo == "WEB" and order.estado == "PENDIENTE"
     assert order.direccion_entrega == "Calle 7" and order.total == 9000 and cart.stock == 1
-    assert "Pago contra entrega o en tienda" in client.get(response.location).text
+    confirmation = client.get(response.location)
+    assert confirmation.status_code == 200
+    assert f"Pedido #{order.id} confirmado" in confirmation.text
+    assert "Pago contra entrega o en tienda" in confirmation.text
     assert response.location in client.get("/mis-pedidos").text
     other = app.test_client()
     with app.app_context():
@@ -50,7 +53,9 @@ def test_whatsapp_checkout(client, app, db, cart, authenticated):
     user = login(client, db) if authenticated else None
     data = {"tipo_entrega": "RECOGIDA", "nombre_contacto": "Visitante", "telefono_contacto": "3007654321"}
     if not authenticated:
-        assert client.post("/pedido/whatsapp", data=data | {"telefono_contacto": "bad"}).status_code == 400
+        invalid = client.post("/pedido/whatsapp", data=data | {"telefono_contacto": "bad"})
+        assert invalid.status_code == 400
+        assert 'aria-labelledby="pedido-whatsapp-title" data-reopen' in invalid.text
         assert db.session.scalars(db.select(Pedido)).all() == []
     response = client.post("/pedido/whatsapp", data=data)
     order = db.session.scalars(db.select(Pedido)).one()

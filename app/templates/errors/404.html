@@ -1,7 +1,6 @@
 {% extends "base.html" %}
+{% from 'errors/_view.html' import error_view %}
 {% block title %}Página no encontrada{% endblock %}
 {% block content %}
-  <h1 class="font-serif text-4xl">Página no encontrada</h1>
-  <p class="mt-4">La página solicitada no está disponible.</p>
-  <a class="mt-6 inline-block underline" href="{{ url_for('catalogo.index') }}">Volver al catálogo</a>
+  {{ error_view(404, 'Página no encontrada', 'Esta página no está en nuestro mostrador.') }}
 {% endblock %}

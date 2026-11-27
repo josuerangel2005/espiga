@@ -1,19 +1,39 @@
 # Customer UI contract
 
-These templates are provisional. When replacing markup, preserve endpoint names, form field names,
-CSRF tokens, and the cart data attributes if retaining the existing JavaScript.
+The v0 storefront is rendered by Flask/Jinja. Keep endpoint names, form field names, context
+keys, and the JSON/CSRF contract unchanged when editing the presentation. Run
+`npm run build:css` after changing Tailwind classes or theme tokens.
 
 ## Shared shell
 
 `base.html` receives `nav_categorias` (categories sorted by name), `cart_count` (total units),
 and `admin_dashboard` (whether the endpoint exists). It uses `current_user`, the Flask flash
 messages, and `csrf_token()`. Child templates override `title` and `content`. The search form
-submits `categoria` and `q` to `catalogo.index`. The logout form submits a CSRF token to
+submits `q` and the selected `categoria` (if any) to `catalogo.index`. The logout form submits a CSRF token to
 `auth.logout` (POST). The Panel link is shown only to admins when the endpoint exists.
 
 `auth/_campos.html` renders a Flask-WTF form, including its CSRF field and validation errors.
 Its optional suffix disambiguates element IDs without changing submitted field names.
 `catalogo/_productos.html` exports `lista(productos)` and `agregar(producto)` for the catalog views.
+
+## Shared components and hooks
+
+| Macro | Contract |
+| --- | --- |
+| `_icons.html: icon(name, class="size-5")` | Inline, decorative Lucide SVG; an unknown name renders nothing. |
+| `_ui.html: button(label, variant="primary", type="button", href=None, icon=None, attrs={})` | Renders a button, or a link when `href` is set. Variants: primary, outline, ghost, danger, whatsapp. Use template-authored attribute names in `attrs`. |
+| `estado_badge(estado)`, `metodo_badge(metodo)` | Accept an enum or its value and render the localized label. |
+| `field_errors(field, id=None)` | Renders errors at `<id>-errors`, defaulting to the field ID. Reference it with `aria-describedby` when errors exist. |
+| `flash_messages()` | Renders escaped flash text with alert/status semantics. |
+| `confirm_modal(id, title, body, action_url)` | Renders a labeled native dialog with a CSRF-protected POST confirm form. |
+
+- `data-toggle="<id>"` controls a panel and updates the trigger's `aria-expanded`. Set
+  `aria-controls`, initial `aria-expanded="false"`, and the panel's initial `hidden` attribute.
+- `data-modal-open="<id>"` opens a matching native `dialog`; `data-modal-close` closes its
+  containing dialog. Escape closes an open dialog or expanded navigation; focus returns to its trigger.
+- `data-reopen` opens the WhatsApp dialog when server validation returns field errors.
+- `data-entrega="<address-id>"` on the delivery selector toggles the corresponding address field
+  (wrapped in `data-direccion`) and its required state.
 
 ## Page templates
 
@@ -53,5 +73,6 @@ Success returns `items`, `total` (decimal string), and `count` (total units). Ea
 CSRF failures may use Flask's default HTTP 400 response.
 
 `carrito.js` reads `data-cart-add`, `data-cart-edit`, or `data-cart-remove` as the product ID,
-and `data-cart-url` as the action URL. It updates `data-cart-count` and reports feedback through
+and `data-cart-url` as the action URL. An add button inside `data-cart-purchase` uses that group's `name="cantidad"` input;
+catalog cards use the API's default quantity. It updates `#cart-count[data-cart-count]` and reports feedback through
 `data-cart-status`. Quantity edits and removals reload the cart page after success.

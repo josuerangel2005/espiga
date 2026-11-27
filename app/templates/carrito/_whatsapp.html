@@ -1,0 +1,11 @@
+<dialog id="pedido-whatsapp" aria-labelledby="pedido-whatsapp-title" {% if whatsapp_form.errors %}data-reopen{% endif %} class="m-auto max-h-[90dvh] w-[92%] max-w-md overflow-y-auto rounded-2xl border border-line bg-flour p-6 text-cocoa backdrop:bg-cocoa/50">
+  <div class="flex items-center justify-between gap-3">
+    <h2 id="pedido-whatsapp-title" class="text-2xl">Pedir por WhatsApp</h2>
+    <button type="button" data-modal-close autofocus aria-label="Cerrar">{{ icon('x') }}</button>
+  </div>
+  <form method="post" action="{{ url_for('carrito.pedido_whatsapp') }}" class="mt-5 grid gap-4">
+    {{ campos(whatsapp_form, '-whatsapp', delivery=true) }}
+    <p class="rounded-lg bg-cream p-3 text-sm">Tu pedido se guardará antes de abrir WhatsApp.</p>
+    {{ button('Continuar a WhatsApp', 'whatsapp', type='submit', icon='message-circle') }}
+  </form>
+</dialog>

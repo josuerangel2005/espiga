@@ -1,16 +1,28 @@
 {% extends "base.html" %}
+{% from 'components/_icons.html' import icon %}
+{% from 'components/_ui.html' import button, estado_badge, metodo_badge %}
 {% block title %}Mis pedidos | {{ brand }}{% endblock %}
 {% block content %}
-  <h1 class="mb-5 font-serif text-4xl">Mis pedidos</h1>
-  <ul class="divide-y divide-amber-200">
-    {% for pedido in pedidos %}
-      <li class="flex flex-wrap gap-3 py-3">
-        <a class="font-semibold underline" href="{{ url_for('carrito.confirmado', id=pedido.id) }}">Pedido #{{ pedido.id }}</a>
-        <time datetime="{{ pedido.fecha.isoformat() }}Z">{{ pedido.fecha.strftime('%d/%m/%Y') }}</time>
-        <span>{{ pedido.estado.value }} · ${{ '%.2f'|format(pedido.total) }}</span>
-      </li>
+  <section class="mx-auto max-w-3xl pt-5">
+    <p class="text-xs font-semibold tracking-[.18em] text-crust">MI CUENTA</p>
+    <h1 class="my-5 text-4xl">Mis pedidos</h1>
+    {% if pedidos %}
+      <ul class="divide-y divide-line rounded-2xl border border-line bg-flour px-5">
+        {% for pedido in pedidos %}
+          <li class="flex flex-wrap items-center justify-between gap-4 py-4">
+            <div>
+              <a class="inline-flex items-center gap-1.5 font-semibold text-crust underline" href="{{ url_for('carrito.confirmado', id=pedido.id) }}">Pedido #{{ pedido.id }} {{ icon('arrow-up-right', 'size-4') }}</a>
+              <time class="mt-1 block text-sm text-muted" datetime="{{ pedido.fecha.isoformat() }}Z">{{ pedido.fecha.strftime('%d/%m/%Y') }}</time>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">{{ estado_badge(pedido.estado) }} {{ metodo_badge(pedido.metodo) }} <strong>${{ '%.2f'|format(pedido.total) }}</strong></div>
+          </li>
+        {% endfor %}
+      </ul>
     {% else %}
-      <li>Aún no tienes pedidos.</li>
-    {% endfor %}
-  </ul>
+      <div class="rounded-2xl border border-line bg-flour p-8 text-center">
+        <p class="mb-4 text-muted">Aún no tienes pedidos.</p>
+        {{ button('Ver catálogo', 'outline', href=url_for('catalogo.index', _anchor='catalogo')) }}
+      </div>
+    {% endif %}
+  </section>
 {% endblock %}

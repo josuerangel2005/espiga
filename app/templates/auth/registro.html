@@ -1,10 +1,16 @@
 {% extends "base.html" %}
-{% from "auth/_campos.html" import campos %}
-{% block title %}Crear cuenta | {{ brand }}{% endblock %}
+{% from 'components/_icons.html' import icon %}
+{% from 'components/_ui.html' import button %}
+{% from 'auth/_campos.html' import campos %}
+{% block title %}Crear una cuenta | {{ brand }}{% endblock %}
 {% block content %}
-  <h1 class="mb-5 font-serif text-4xl">Crear cuenta</h1>
-  <form method="post" class="max-w-md space-y-4">
-    {{ campos(form) }}
-    <button class="rounded bg-amber-200 px-4 py-2" type="submit">Crear cuenta</button>
-  </form>
+  <section class="mx-auto mt-7 max-w-md rounded-2xl border border-line bg-flour p-5 sm:p-7">
+    {{ icon('wheat', 'mb-3 size-6 text-crust') }}
+    <h1 class="mb-5 text-3xl">Crear una cuenta</h1>
+    <form method="post" class="grid gap-4">
+      {{ campos(form) }}
+      {{ button('Crear una cuenta', type='submit') }}
+    </form>
+    <p class="mt-5 text-center text-sm text-muted">¿Ya tienes cuenta? <a href="{{ url_for('auth.login') }}" class="font-bold text-crust underline">Inicia sesión</a></p>
+  </section>
 {% endblock %}

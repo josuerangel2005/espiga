@@ -30,9 +30,15 @@
     const button = event.target.closest('[data-cart-add], [data-cart-remove]');
     if (!button) return;
     const remove = button.hasAttribute('data-cart-remove');
-    mutate(button.dataset.cartUrl, {
+    const payload = {
       producto_id: Number(remove ? button.dataset.cartRemove : button.dataset.cartAdd),
-    }, remove);
+    };
+    const quantity = button.closest('[data-cart-purchase]')?.querySelector('[name="cantidad"]');
+    if (!remove && quantity) {
+      if (!quantity.reportValidity()) return;
+      payload.cantidad = quantity.valueAsNumber;
+    }
+    mutate(button.dataset.cartUrl, payload, remove);
   });
 
   document.addEventListener('submit', (event) => {

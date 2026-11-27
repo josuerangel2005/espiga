@@ -10,6 +10,8 @@ _SAMPLES = {
     "galletas": [("Galleta de avena", "2500"), ("Galleta de chocolate", "3000"), ("Polvorosa", "2000")],
     "bebidas": [("Café", "3500"), ("Chocolate caliente", "4500"), ("Jugo de naranja", "5000")],
 }
+_SAMPLE_IMAGES = {"pan": "masa", "pasteles": "pastel", "galletas": "galleta", "bebidas": "cafe"}
+_PRODUCT_IMAGES = {"Baguette": "baguette"}
 _ADMIN_EMAIL = "admin@panaderia.local"
 
 
@@ -39,7 +41,8 @@ def seed(app):
                 if db.session.scalar(db.select(Producto.id).filter_by(nombre=product, categoria_id=category.id)) is None:
                     db.session.add(Producto(
                         nombre=product, precio=Decimal(price), stock=20,
-                        categoria=category, imagen="img/productos/placeholder.svg",
+                        categoria=category,
+                        imagen=f"img/productos/{_PRODUCT_IMAGES.get(product, _SAMPLE_IMAGES[name])}.webp",
                     ))
         db.session.commit()
 

@@ -1,0 +1,11 @@
+{% from 'components/_icons.html' import icon %}
+{% from 'components/_ui.html' import button %}
+{% macro error_view(code, title, description) %}
+  <section class="mx-auto max-w-xl px-5 py-20 text-center">
+    {{ icon('wheat', 'mx-auto mb-4 size-10 text-crust') }}
+    <p class="text-xs font-semibold tracking-[.18em] text-crust">ERROR {{ code }}</p>
+    <h1 class="mt-3 text-4xl">{{ title }}</h1>
+    <p class="my-5 text-muted">{{ description }}</p>
+    {{ button('Volver al inicio', href=url_for('catalogo.index')) }}
+  </section>
+{% endmacro %}
