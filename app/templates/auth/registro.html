@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "auth/_campos.html" import campos %}
+{% block title %}Crear cuenta | {{ brand }}{% endblock %}
+{% block content %}
+  <h1 class="mb-5 font-serif text-4xl">Crear cuenta</h1>
+  <form method="post" class="max-w-md space-y-4">
+    {{ campos(form) }}
+    <button class="rounded bg-amber-200 px-4 py-2" type="submit">Crear cuenta</button>
+  </form>
+{% endblock %}

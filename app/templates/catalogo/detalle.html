@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "catalogo/_productos.html" import lista, agregar %}
+{% block title %}{{ producto.nombre }} | {{ brand }}{% endblock %}
+{% block content %}
+  <article class="max-w-2xl space-y-4">
+    <h1 class="font-serif text-4xl">{{ producto.nombre }}</h1>
+    {% if producto.imagen %}<img src="{{ url_for('static', filename=producto.imagen) }}" alt="" class="aspect-video w-full rounded object-cover">{% endif %}
+    <p>{{ producto.categoria.nombre }} · ${{ '%.2f'|format(producto.precio) }}</p>
+    {% if producto.descripcion %}<p>{{ producto.descripcion }}</p>{% endif %}
+    {% if producto.ingredientes %}<p><strong>Ingredientes:</strong> {{ producto.ingredientes }}</p>{% endif %}
+    {% if producto.esta_disponible() %}<p>Disponible</p>{% endif %}
+    {{ agregar(producto) }}
+  </article>
+  {% if relacionados %}
+    <section class="mt-8">
+      <h2 class="mb-3 text-2xl font-semibold">Productos relacionados</h2>
+      {{ lista(relacionados) }}
+    </section>
+  {% endif %}
+{% endblock %}

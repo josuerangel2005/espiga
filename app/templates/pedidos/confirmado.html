@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Pedido #{{ pedido.id }} | {{ brand }}{% endblock %}
+{% block content %}
+  <h1 class="mb-5 font-serif text-4xl">Pedido #{{ pedido.id }} confirmado</h1>
+  <p>Estado: {{ pedido.estado.value }}</p>
+  <p>Entrega: {{ 'A domicilio' if pedido.direccion_entrega else 'Recogida en tienda' }}</p>
+  {% if pedido.direccion_entrega %}<p>Dirección: {{ pedido.direccion_entrega }}</p>{% endif %}
+  <ul class="my-4 list-disc pl-5">
+    {% for detalle in pedido.detalles %}
+      <li>{{ detalle.cantidad }} × {{ detalle.producto.nombre if detalle.producto else 'Producto eliminado' }} — ${{ '%.2f'|format(detalle.subtotal()) }}</li>
+    {% endfor %}
+  </ul>
+  <p class="font-semibold">Total: ${{ '%.2f'|format(pedido.total) }}</p>
+  <p>Pago contra entrega o en tienda</p>
+  <a class="mt-4 inline-block underline" href="{{ url_for('catalogo.index') }}">Volver al catálogo</a>
+{% endblock %}

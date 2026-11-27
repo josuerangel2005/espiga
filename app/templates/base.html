@@ -20,15 +20,47 @@
 </head>
 <body>
   <header>
-    <nav aria-label="Navegación principal" class="mx-auto max-w-5xl px-5 py-4">
+    <nav aria-label="Navegación principal" class="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-5 py-4">
       <a class="font-semibold underline" href="{{ url_for('catalogo.index') }}">{{ brand }}</a>
+      <form action="{{ url_for('catalogo.index') }}" role="search" class="flex flex-wrap items-center gap-2">
+        <label for="nav-categoria">Categoría</label>
+        <select id="nav-categoria" name="categoria">
+          <option value="">Todas</option>
+          {% for item in nav_categorias %}
+            <option value="{{ item.id }}"{% if item.id == categoria %} selected{% endif %}>{{ item.nombre }}</option>
+          {% endfor %}
+        </select>
+        <label for="nav-q" class="sr-only">Buscar productos</label>
+        <input id="nav-q" name="q" type="search" value="{{ q|default('') }}" maxlength="120" placeholder="Buscar productos">
+        <button class="rounded bg-amber-200 px-3 py-1" type="submit">Buscar</button>
+      </form>
+      <a class="underline" href="{{ url_for('carrito.index') }}">Carrito (<span data-cart-count>{{ cart_count }}</span>)</a>
+      {% if current_user.is_authenticated %}
+        {% if current_user.es_admin() %}
+          {% if admin_dashboard %}
+            <a class="underline" href="{{ url_for('admin.dashboard') }}">Panel</a>
+          {% endif %}
+        {% else %}
+          <a class="underline" href="{{ url_for('auth.perfil') }}">Mi perfil</a>
+          <a class="underline" href="{{ url_for('carrito.mis_pedidos') }}">Mis pedidos</a>
+        {% endif %}
+        <form action="{{ url_for('auth.logout') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="underline" type="submit">Cerrar sesión</button>
+        </form>
+      {% else %}
+        <a class="underline" href="{{ url_for('auth.login') }}">Iniciar sesión</a>
+        <a class="underline" href="{{ url_for('auth.registro') }}">Registrarme</a>
+      {% endif %}
     </nav>
   </header>
   <main class="mx-auto max-w-5xl px-5 py-12 sm:py-20">
     {% for category, message in get_flashed_messages(with_categories=true) %}
       <p role="{{ 'alert' if category in ('error', 'danger') else 'status' }}">{{ message }}</p>
     {% endfor %}
+    <p data-cart-status role="status" class="mb-4"></p>
     {% block content %}{% endblock %}
   </main>
+  <script defer src="{{ url_for('static', filename='js/carrito.js') }}"></script>
 </body>
 </html>

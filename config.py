@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from secrets import token_hex
 
 from dotenv import load_dotenv
@@ -8,6 +9,8 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    UPLOAD_FOLDER = str(Path(__file__).resolve().parent / "app/static/img/productos/uploads")
+    MAX_CONTENT_LENGTH = 2 * 1024 * 1024
 
     @classmethod
     def settings(cls):
@@ -26,6 +29,7 @@ class DevConfig(Config):
     def settings(cls):
         settings = super().settings()
         settings["SECRET_KEY"] = settings["SECRET_KEY"] or token_hex(32)
+        settings["WHATSAPP_NUMERO"] = settings["WHATSAPP_NUMERO"] or "573001234567"
         return settings
 
 

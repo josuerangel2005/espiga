@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "auth/_campos.html" import campos %}
+{% block title %}Carrito | {{ brand }}{% endblock %}
+{% block content %}
+  <h1 class="mb-5 font-serif text-4xl">Mi carrito</h1>
+  {% if carrito['items'] %}
+    <ul class="divide-y divide-amber-200">
+      {% for item in carrito['items'] %}
+        <li class="flex flex-wrap items-end gap-4 py-4">
+          <div class="min-w-40">
+            <p class="font-semibold">{{ item.nombre }}</p>
+            {% if not item.disponible %}<p>No disponible en esta cantidad.</p>{% endif %}
+            <p>Subtotal: ${{ item.subtotal }}</p>
+          </div>
+          <form method="post" action="{{ url_for('carrito.actualizar') }}" class="flex flex-wrap items-end gap-2" data-cart-edit="{{ item.producto_id }}"
+                data-cart-url="{{ url_for('carrito.actualizar') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div>
+              <label class="block" for="cantidad-{{ item.producto_id }}">Cantidad de {{ item.nombre }}</label>
+              <input id="cantidad-{{ item.producto_id }}" name="cantidad" type="number" min="1" required
+                     class="w-24 rounded border px-2 py-1" value="{{ item.cantidad }}">
+            </div>
+            <button type="submit" class="rounded bg-amber-200 px-3 py-1">Actualizar</button>
+          </form>
+          <button type="button" class="underline" data-cart-remove="{{ item.producto_id }}"
+                  data-cart-url="{{ url_for('carrito.quitar') }}" aria-label="Quitar {{ item.nombre }} del carrito">Quitar</button>
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="my-4 text-xl font-semibold">Total: ${{ carrito.total }}</p>
+    <p>Pago contra entrega o en tienda</p>
+    {% if current_user.is_authenticated and current_user.es_admin() %}
+      <p>Usa una cuenta de cliente para hacer un pedido.</p>
+    {% else %}
+      <div class="mt-6 grid gap-6 sm:grid-cols-2">
+        <section class="rounded-lg border border-amber-200 p-4">
+          <h2 class="mb-3 text-xl font-semibold">Pedido web</h2>
+          {% if web_form %}
+            <form method="post" action="{{ url_for('carrito.pedido_web') }}" class="space-y-4">
+              {{ campos(web_form, '-web') }}
+              <p>La dirección solo es necesaria para entrega a domicilio.</p>
+              <button class="rounded bg-amber-200 px-4 py-2" type="submit">Confirmar pedido</button>
+            </form>
+          {% else %}
+            <a class="underline" href="{{ url_for('auth.login', next=url_for('carrito.index')) }}">Inicia sesión para hacer tu pedido web</a>
+          {% endif %}
+        </section>
+        <section class="rounded-lg border border-amber-200 p-4">
+          <h2 class="mb-3 text-xl font-semibold">Pedido por WhatsApp</h2>
+          <form method="post" action="{{ url_for('carrito.pedido_whatsapp') }}" class="space-y-4">
+            {{ campos(whatsapp_form, '-whatsapp') }}
+            <p>La dirección solo es necesaria para entrega a domicilio.</p>
+            <button class="rounded bg-amber-200 px-4 py-2" type="submit">Pedir por WhatsApp</button>
+          </form>
+        </section>
+      </div>
+    {% endif %}
+  {% else %}
+    <p>Tu carrito está vacío.</p>
+    <a class="underline" href="{{ url_for('catalogo.index') }}">Ver catálogo</a>
+  {% endif %}
+{% endblock %}

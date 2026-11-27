@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Mis pedidos | {{ brand }}{% endblock %}
+{% block content %}
+  <h1 class="mb-5 font-serif text-4xl">Mis pedidos</h1>
+  <ul class="divide-y divide-amber-200">
+    {% for pedido in pedidos %}
+      <li class="flex flex-wrap gap-3 py-3">
+        <a class="font-semibold underline" href="{{ url_for('carrito.confirmado', id=pedido.id) }}">Pedido #{{ pedido.id }}</a>
+        <time datetime="{{ pedido.fecha.isoformat() }}Z">{{ pedido.fecha.strftime('%d/%m/%Y') }}</time>
+        <span>{{ pedido.estado.value }} · ${{ '%.2f'|format(pedido.total) }}</span>
+      </li>
+    {% else %}
+      <li>Aún no tienes pedidos.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

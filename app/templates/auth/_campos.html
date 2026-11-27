@@ -1,0 +1,17 @@
+{% macro campos(form, suffix='') %}
+  {% if form.csrf_token is defined %}{{ form.csrf_token(id=form.csrf_token.id ~ suffix) }}{% endif %}
+  {% for field in form if field.type != 'CSRFTokenField' %}
+    {% set field_id = field.id ~ suffix %}
+    <div>
+      {{ field.label(for=field_id, class_='block font-medium') }}
+      {{ field(id=field_id, class_='w-full rounded border border-amber-900/40 px-3 py-2',
+               aria_invalid='true' if field.errors else 'false',
+               aria_describedby=field_id ~ '-errors' if field.errors else none) }}
+      {% if field.errors %}
+        <ul id="{{ field_id }}-errors" class="text-red-800">
+          {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  {% endfor %}
+{% endmacro %}

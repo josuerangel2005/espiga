@@ -1,0 +1,42 @@
+import re
+
+import pytest
+
+from app.models import Categoria, Producto
+
+
+@pytest.fixture
+def pan(db):
+    product = Producto(nombre="Pan", precio=2500, stock=4, categoria=Categoria(nombre="Panadería"))
+    db.session.add(product)
+    db.session.commit()
+    return product
+
+
+def test_cart_mutations_and_database_prices(client, app, db, pan):
+    payload = dict(producto_id=pan.id, cantidad=2, precio=1)
+    saved = client.post("/api/carrito/agregar", json=payload)
+    assert saved.status_code == 200
+    assert saved.json["count"] == 2
+    assert saved.json["total"] == saved.json["items"][0]["subtotal"] == "5000.00"
+    assert app.test_client().get("/api/carrito").json["count"] == 0
+    assert client.post("/api/carrito/agregar", json=payload | {"cantidad": 3}).status_code == 400
+    assert client.post("/api/carrito/actualizar", json=payload | {"cantidad": True}).status_code == 400
+    pan.precio = 3000
+    db.session.commit()
+    assert client.get("/api/carrito").json["total"] == "6000.00"
+    response = client.post("/api/carrito/actualizar", json=payload | {"cantidad": 1})
+    assert response.status_code == 200 and response.json["total"] == "3000.00"
+    assert 'data-cart-count>1<' in client.get("/carrito").text
+    removed = client.post("/api/carrito/quitar", json={"producto_id": pan.id})
+    assert removed.status_code == 200 and removed.json["items"] == []
+    assert client.get("/api/carrito").json["total"] == "0.00"
+
+
+def test_csrf_rejects_missing_tokens(client, app, pan):
+    app.config["WTF_CSRF_ENABLED"] = True
+    payload = dict(producto_id=pan.id, cantidad=1)
+    assert client.post("/api/carrito/agregar", json=payload).status_code == 400
+    assert client.post("/registro", data={}).status_code == 400
+    token = re.search(r'name="csrf-token" content="([^"]+)"', client.get("/").text)[1]
+    assert client.post("/api/carrito/agregar", json=payload, headers={"X-CSRFToken": token}).status_code == 200
