@@ -17,6 +17,8 @@ Branch: `feat/mvp` · Delivery: `ask-on-risk` · Test runner: `.venv/bin/pytest 
 
 - **S11 — v0 UI adaptation.** Source: user's v0 export (`~/Descargas/project.zip`, staged read-only at `.v0/`, gitignored). Port its look to the existing Jinja2 templates WITHOUT changing routes, endpoint names, form field names, JSON APIs or context variables (contracts: `docs/ui-contract.md`, `docs/ui-contract-admin.md`). Tailwind v4 compiled locally: source `app/static/css/input.css` (v0 `@theme` tokens from `.v0/app/globals.css`), output `app/static/css/app.css` committed, built with `npm run build:css`; remove the Tailwind CDN. React interactivity rebuilt in small vanilla JS; lucide icons as inline SVG via Jinja macros; reusable pieces as Jinja macros (atomic: components → page templates). Images from `.v0/public/images` copied into `app/static/img/`. Mock data in v0 is NOT ported; data comes from the views.
 
+- **S12 — UI gaps (user: "Si por favor ataque esas falencias").** (a) cart thumbnails: cart JSON/snapshot gains an optional `imagen` field (additive; existing fields unchanged); (b) catalog sort `?orden=precio_asc|precio_desc|nombre` combinable with `categoria` and `q`; (c) footer data configurable via env (`PANADERIA_DIRECCION`, `PANADERIA_HORARIO`, `PANADERIA_INSTAGRAM`, `PANADERIA_FACEBOOK`), each rendered only when set, never invented; (d) product form `activo` checkbox (create + edit); (e) popular ranking shows revenue per product (sum cantidad*precio_unitario, excluding CANCELADO), also in CSV.
+
 ## Tasks
 
 | ID | Specs | Scope | Route | Status | Commit |
@@ -26,6 +28,8 @@ Branch: `feat/mvp` · Delivery: `ask-on-risk` · Test runner: `.venv/bin/pytest 
 | T3 | S1,S3,S5,S7,S8 | Admin panel (RF-14..19): CRUD products/categories, orders + state changes + method filter, dashboard Chart.js, popular ranking, clients, CSV | delegated: opencode, parallel with T2 (disjoint surface: `app/routes/admin.py`, `app/templates/admin/`, `app/static/js/admin*`, `tests/test_admin*.py`) | done (full suite 55 passed, parent re-ran) | 6020494 |
 | T4a | S8,S11 | Storefront + shared layout/theme/macros/icons/CSS build from v0 | delegated: codex (parallel with T4b; owns shared files) | done (79 passed) | 53e73f4 |
 | T4b | S8,S11 | Admin templates from v0 (`app/templates/admin/**`, `admin.js`) | delegated: opencode (parallel) | done (seam: CSS rebuilt, full suite 87 passed) | de25579 |
+| T6a | S12a-c | Storefront gaps | delegated: codex (parallel) | in progress | — |
+| T6b | S12d-e | Admin gaps | delegated: opencode (parallel) | in progress | — |
 | T5 | all | Independent verification of security (S7) + final README/docs | verifier: codex read-only + 1 codex correction batch | done (recheck: all 6 items RESOLVED; full suite 72 passed, parent run) | 6f616d2 |
 
 Route evidence: user instruction (L1) forbids the parent writing code, so every code unit is delegated; T2/T3 run in parallel because they are independent behaviors with disjoint edit surfaces.
@@ -44,3 +48,4 @@ Route evidence: user instruction (L1) forbids the parent writing code, so every 
 - **L10 (2026-11-26, user):** "ya esta en ~/Descargas el zip con la interfaz". Zip = Next 16 + Tailwind v4 + shadcn/base-ui, ~2k lines TSX. Decision (parent, technical): compile Tailwind v4 locally (package.json devDeps @tailwindcss/cli 4.3.5, installed by parent), commit built CSS so runtime stays Python-only. Split T4 into T4a/T4b with disjoint surfaces.
 - **L11:** T4a 53e73f4, T4b de25579; seam check: CSS rebuilt + 87 passed; smoke render of all public pages 200. Parent found BUG via smoke login: seeded `admin@panaderia.local` rejected by email_validator (reserved TLD) → admin could not log in. Fixed (codex): ADMIN_EMAIL env, default admin@example.com, regression tests/test_seed.py (RED 400 → GREEN). Suite 89 passed. Pending: visual browser check by user; open UI items: cart thumbnails, price sort, footer real data, product form lacks `activo` checkbox, ranking revenue column, LOW_STOCK_THRESHOLD=5.
 - **L12 (2026-11-26, user, verbatim):** "si 5" → LOW_STOCK_THRESHOLD=5 confirmed; no code change.
+- **L13 (2026-11-26, user, verbatim):** "Si por favor ataque esas falencias" → S12, T6a/T6b launched in parallel.
