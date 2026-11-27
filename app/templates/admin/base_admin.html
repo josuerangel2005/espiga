@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+  <header class="mb-8 flex flex-wrap items-center justify-between gap-4 border-b-2 border-[var(--brand-wheat)] pb-4">
+    <h1 class="font-serif text-2xl sm:text-3xl">Panel de administración</h1>
+    <nav aria-label="Navegación de administración" class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+      <a class="underline" href="{{ url_for('admin.dashboard') }}">Resumen</a>
+      <a class="underline" href="{{ url_for('admin.pedidos') }}">Pedidos</a>
+      <a class="underline" href="{{ url_for('admin.productos') }}">Productos</a>
+      <a class="underline" href="{{ url_for('admin.categorias') }}">Categorías</a>
+      <a class="underline" href="{{ url_for('admin.clientes') }}">Clientes</a>
+      <a class="underline" href="{{ url_for('admin.exportar_csv', periodo='mes') }}">Reporte CSV</a>
+    </nav>
+  </header>
+  {% block admin %}{% endblock %}
+{% endblock %}

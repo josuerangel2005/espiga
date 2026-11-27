@@ -1,0 +1,47 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Categorías · Panel{% endblock %}
+{% block admin %}
+  <h2 class="text-xl font-semibold">Categorías</h2>
+
+  <form method="post" action="{{ url_for('admin.categorias') }}" class="mt-4 flex flex-wrap items-end gap-3">
+    {{ form.hidden_tag() }}
+    <label class="text-sm">{{ form.nombre.label.text }}
+      {{ form.nombre(class="ml-1 rounded border px-3 py-2") }}
+    </label>
+    <button type="submit" class="rounded bg-[var(--brand-crust)] px-3 py-2 text-white">Crear categoría</button>
+  </form>
+  {% for error in form.nombre.errors %}
+    <p class="mt-1 text-sm text-red-700">{{ error }}</p>
+  {% endfor %}
+
+  {% if categorias %}
+    <table class="mt-6 w-full border-collapse text-sm">
+      <thead>
+        <tr class="border-b-2 border-[var(--brand-wheat)] text-left">
+          <th class="p-2">Categoría</th>
+          <th class="p-2">Productos</th>
+          <th class="p-2">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for categoria in categorias %}
+          <tr class="border-b border-[var(--brand-wheat)]/40">
+            <td class="p-2">{{ categoria.nombre }}</td>
+            <td class="p-2">{{ categoria.productos|length }}</td>
+            <td class="p-2">
+              <div class="flex flex-wrap items-center gap-3">
+                <a class="underline" href="{{ url_for('admin.categoria_editar', categoria_id=categoria.id) }}">Editar</a>
+                <form method="post" action="{{ url_for('admin.categoria_eliminar', categoria_id=categoria.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="underline text-red-700">Eliminar</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="mt-6">Todavía no hay categorías registradas.</p>
+  {% endif %}
+{% endblock %}

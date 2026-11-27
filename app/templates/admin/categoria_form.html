@@ -1,0 +1,18 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Editar categoría · Panel{% endblock %}
+{% block admin %}
+  <p class="text-sm"><a class="underline" href="{{ url_for('admin.categorias') }}">← Volver a categorías</a></p>
+  <h2 class="mt-2 text-xl font-semibold">Editar categoría</h2>
+
+  <form method="post" action="{{ url_for('admin.categoria_editar', categoria_id=categoria.id) }}" class="mt-4 max-w-md space-y-4">
+    {{ form.hidden_tag() }}
+    <div>
+      {{ form.nombre.label(class="block text-sm font-semibold") }}
+      {{ form.nombre(class="mt-1 w-full rounded border px-3 py-2") }}
+      {% for error in form.nombre.errors %}
+        <p class="mt-1 text-sm text-red-700">{{ error }}</p>
+      {% endfor %}
+    </div>
+    <button type="submit" class="rounded bg-[var(--brand-crust)] px-4 py-2 text-white">Guardar</button>
+  </form>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}{{ 'Editar producto' if producto else 'Nuevo producto' }} · Panel{% endblock %}
+{% block admin %}
+  <p class="text-sm"><a class="underline" href="{{ url_for('admin.productos') }}">← Volver a productos</a></p>
+  <h2 class="mt-2 text-xl font-semibold">{{ 'Editar producto' if producto else 'Nuevo producto' }}</h2>
+
+  <form method="post" enctype="multipart/form-data" class="mt-4 max-w-xl space-y-4">
+    {{ form.hidden_tag() }}
+    {% for field in [form.nombre, form.descripcion, form.ingredientes, form.precio, form.stock, form.categoria_id, form.imagen] %}
+      <div>
+        {{ field.label(class="block text-sm font-semibold") }}
+        {{ field(class="mt-1 w-full rounded border px-3 py-2") }}
+        {% for error in field.errors %}
+          <p class="mt-1 text-sm text-red-700">{{ error }}</p>
+        {% endfor %}
+      </div>
+    {% endfor %}
+    <button type="submit" class="rounded bg-[var(--brand-crust)] px-4 py-2 text-white">Guardar</button>
+  </form>
+
+  {% if producto and producto.imagen %}
+    <div class="mt-6">
+      <h3 class="text-sm font-semibold">Imagen actual</h3>
+      <img src="{{ url_for('static', filename=producto.imagen) }}" alt="Imagen de {{ producto.nombre }}"
+           class="mt-2 h-32 w-32 rounded object-cover">
+    </div>
+  {% endif %}
+
+  {% if not categorias %}
+    <p class="mt-6 text-sm text-red-700">Crea una categoría antes de registrar productos.</p>
+  {% endif %}
+{% endblock %}

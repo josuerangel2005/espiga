@@ -1,0 +1,34 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Clientes · Panel{% endblock %}
+{% block admin %}
+  <h2 class="text-xl font-semibold">Clientes registrados</h2>
+
+  {% if clientes %}
+    <div class="mt-6 overflow-x-auto">
+      <table class="w-full border-collapse text-sm">
+        <thead>
+          <tr class="border-b-2 border-[var(--brand-wheat)] text-left">
+            <th class="p-2">Nombre</th>
+            <th class="p-2">Correo</th>
+            <th class="p-2">Teléfono</th>
+            <th class="p-2">Registro</th>
+            <th class="p-2">Pedidos</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cliente, pedidos in clientes %}
+            <tr class="border-b border-[var(--brand-wheat)]/40">
+              <td class="p-2">{{ cliente.nombre }}</td>
+              <td class="p-2">{{ cliente.correo }}</td>
+              <td class="p-2">{{ cliente.telefono or '' }}</td>
+              <td class="p-2">{{ cliente.fecha_registro.strftime('%Y-%m-%d') if cliente.fecha_registro else '' }}</td>
+              <td class="p-2">{{ pedidos }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="mt-6">Todavía no hay clientes registrados.</p>
+  {% endif %}
+{% endblock %}

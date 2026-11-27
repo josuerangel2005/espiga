@@ -1,0 +1,60 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Pedido #{{ pedido.id }} · Panel{% endblock %}
+{% block admin %}
+  <p class="text-sm"><a class="underline" href="{{ url_for('admin.pedidos') }}">← Volver a pedidos</a></p>
+  <h2 class="mt-2 text-xl font-semibold">Pedido #{{ pedido.id }}</h2>
+
+  <dl class="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+    <div><dt class="font-semibold">Fecha</dt><dd>{{ pedido.fecha.strftime('%Y-%m-%d %H:%M') if pedido.fecha else '' }}</dd></div>
+    <div><dt class="font-semibold">Estado</dt><dd>{{ pedido.estado.value }}</dd></div>
+    <div><dt class="font-semibold">Método</dt><dd>{{ pedido.metodo.value }}</dd></div>
+    <div><dt class="font-semibold">Entrega</dt><dd>{{ pedido.tipo_entrega.value }}</dd></div>
+    <div><dt class="font-semibold">Contacto</dt><dd>{{ pedido.nombre_contacto }}</dd></div>
+    <div><dt class="font-semibold">Teléfono</dt><dd>{{ pedido.telefono_contacto }}</dd></div>
+    {% if pedido.direccion_entrega %}
+      <div><dt class="font-semibold">Dirección</dt><dd>{{ pedido.direccion_entrega }}</dd></div>
+    {% endif %}
+    <div><dt class="font-semibold">Cliente</dt><dd>{{ pedido.usuario.nombre if pedido.usuario else 'Visitante' }}</dd></div>
+  </dl>
+
+  <form method="post" action="{{ url_for('admin.pedido_estado', pedido_id=pedido.id) }}"
+        data-json-estado class="mt-6 flex flex-wrap items-end gap-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="text-sm">Nuevo estado
+      <select name="estado" class="ml-1 rounded border px-2 py-1">
+        {% for estado in estados %}
+          <option value="{{ estado.value }}" {% if estado == pedido.estado %}selected{% endif %}>{{ estado.value }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="rounded bg-[var(--brand-crust)] px-3 py-1 text-white">Actualizar estado</button>
+  </form>
+
+  <h3 class="mt-8 text-lg font-semibold">Productos</h3>
+  <table class="mt-2 w-full border-collapse text-sm">
+    <thead>
+      <tr class="border-b-2 border-[var(--brand-wheat)] text-left">
+        <th class="p-2">Producto</th>
+        <th class="p-2">Cantidad</th>
+        <th class="p-2">Precio unitario</th>
+        <th class="p-2">Subtotal</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for detalle in pedido.detalles %}
+        <tr class="border-b border-[var(--brand-wheat)]/40">
+          <td class="p-2">{{ detalle.producto.nombre if detalle.producto else 'Producto eliminado' }}</td>
+          <td class="p-2">{{ detalle.cantidad }}</td>
+          <td class="p-2">${{ "%.2f"|format(detalle.precio_unitario) }}</td>
+          <td class="p-2">${{ "%.2f"|format(detalle.subtotal()) }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td class="p-2 font-semibold" colspan="3">Total</td>
+        <td class="p-2 font-semibold">${{ "%.2f"|format(pedido.total) }}</td>
+      </tr>
+    </tfoot>
+  </table>
+{% endblock %}

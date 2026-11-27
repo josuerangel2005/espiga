@@ -1,0 +1,56 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Productos · Panel{% endblock %}
+{% block admin %}
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-xl font-semibold">Productos</h2>
+    <a class="rounded bg-[var(--brand-crust)] px-3 py-2 text-white"
+       href="{{ url_for('admin.producto_nuevo') }}">Nuevo producto</a>
+  </div>
+
+  {% if productos %}
+    <div class="mt-6 overflow-x-auto">
+      <table class="w-full border-collapse text-sm">
+        <thead>
+          <tr class="border-b-2 border-[var(--brand-wheat)] text-left">
+            <th class="p-2">Producto</th>
+            <th class="p-2">Categoría</th>
+            <th class="p-2">Precio</th>
+            <th class="p-2">Inventario</th>
+            <th class="p-2">Estado</th>
+            <th class="p-2">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for producto in productos %}
+            <tr class="border-b border-[var(--brand-wheat)]/40 align-top">
+              <td class="p-2">{{ producto.nombre }}</td>
+              <td class="p-2">{{ producto.categoria.nombre }}</td>
+              <td class="p-2">${{ "%.2f"|format(producto.precio) }}</td>
+              <td class="p-2 {% if producto.stock <= low_stock %}font-bold text-red-700{% endif %}">
+                {{ producto.stock }}
+                {% if producto.stock <= low_stock %}<span class="text-xs">¡Bajo stock!</span>{% endif %}
+              </td>
+              <td class="p-2">{{ 'Activo' if producto.activo else 'Inactivo' }}</td>
+              <td class="p-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <a class="underline" href="{{ url_for('admin.producto_editar', producto_id=producto.id) }}">Editar</a>
+                  <form method="post" action="{{ url_for('admin.producto_toggle', producto_id=producto.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="underline">{{ 'Desactivar' if producto.activo else 'Activar' }}</button>
+                  </form>
+                  <form method="post" action="{{ url_for('admin.producto_eliminar', producto_id=producto.id) }}"
+                        onsubmit="return confirm('¿Eliminar este producto?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="underline text-red-700">Eliminar</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="mt-6">Todavía no hay productos registrados.</p>
+  {% endif %}
+{% endblock %}
