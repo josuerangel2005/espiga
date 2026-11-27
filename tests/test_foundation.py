@@ -164,7 +164,9 @@ def test_reports_exclude_cancelled_orders(carrito, producto, db):
     assert reports.total_ventas() == Decimal("5.00")
     assert reports.numero_pedidos() == 1
     assert reports.comparacion_metodos() == {"WEB": 0, "WHATSAPP": 1}
-    assert reports.productos_mas_vendidos(1) == [(producto.nombre, 2)]
+    fila = reports.productos_mas_vendidos(1)[0]
+    assert (fila.nombre, fila.unidades) == (producto.nombre, 2)
+    assert fila.ingresos == Decimal("5.00")
 
 
 def test_home_and_not_found(client):

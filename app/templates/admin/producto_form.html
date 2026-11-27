@@ -73,6 +73,13 @@
          {% if imagen_actual %}src="{{ url_for('static', filename=imagen_actual) }}"{% endif %}>
   </div>
 
+  <div class="flex items-center gap-2">
+    {{ form.activo(class="size-4 rounded border-line") }}
+    <label for="{{ form.activo.id }}" class="font-semibold">{{ form.activo.label.text }}</label>
+    {{ field_errors(form.activo) }}
+  </div>
+  <input type="hidden" name="activo" value="0">
+
   <div class="flex flex-wrap items-center gap-3 pt-2">
     {{ button('Guardar producto', 'primary', type='submit') }}
     {{ button('Cancelar', 'outline', href=url_for('admin.productos')) }}

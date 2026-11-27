@@ -1,10 +1,17 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from typing import NamedTuple
 
 from sqlalchemy import func
 
 from app import db
 from app.models import DetallePedido, DomainError, EstadoPedido, MetodoPedido, Pedido, Producto
+
+
+class ProductoVendido(NamedTuple):
+    nombre: str
+    unidades: int
+    ingresos: Decimal
 
 
 class GeneradorReportes:
@@ -41,12 +48,17 @@ class GeneradorReportes:
         return counts
 
     def productos_mas_vendidos(self, limit=10):
-        """Return (product name, units sold) pairs, highest quantity first."""
+        """Return the top products by units sold, highest quantity first.
+
+        Each row is a :class:`ProductoVendido` carrying the product name, the
+        units sold and the revenue (cancelled orders excluded).
+        """
         if type(limit) is not int or limit < 0:
             raise DomainError("El límite debe ser un entero no negativo.")
         units = func.sum(DetallePedido.cantidad)
+        ingresos = func.sum(DetallePedido.cantidad * DetallePedido.precio_unitario)
         query = (
-            db.select(Producto.nombre, units)
+            db.select(Producto.nombre, units, ingresos)
             .join(DetallePedido, DetallePedido.producto_id == Producto.id)
             .join(Pedido, Pedido.id == DetallePedido.pedido_id)
             .where(self._active)
@@ -54,4 +66,4 @@ class GeneradorReportes:
             .order_by(units.desc(), Producto.id)
             .limit(limit)
         )
-        return [tuple(row) for row in db.session.execute(query)]
+        return [ProductoVendido(nombre, unidades, ingresos) for nombre, unidades, ingresos in db.session.execute(query)]

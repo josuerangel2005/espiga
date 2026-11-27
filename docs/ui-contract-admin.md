@@ -52,7 +52,9 @@ Context:
   - `ventas_periodo`, `ventas_dia`, `ventas_semana`, `ventas_mes`, `total_vendido` (`Decimal`).
   - `numero_pedidos` (int).
   - `comparacion`: `{"WEB": int, "WHATSAPP": int}`.
-  - `top_productos`: list of `(nombre, unidades)` tuples, max 5.
+  - `top_productos`: list of `ProductoVendido(nombre, unidades, ingresos)` named tuples, max 5.
+    `ingresos` is the per-product revenue (`sum(cantidad * precio_unitario)`), excluding
+    cancelled orders.
 
 The period selector is rendered as three links to `?periodo=dia|semana|mes` (the current one is
 marked with `aria-current`), plus an "Exportar CSV" button linking to `admin.exportar_csv` with
@@ -60,7 +62,8 @@ the current period. Chart.js loads from CDN in the `scripts` block and `static/j
 reads `#admin-dashboard[data-periodo]`. Chart canvases: `#chart-metodos` (doughnut, theme colors
 `#7a4a24` and `#d9a441`) and `#chart-productos` (bar, `#d9a441` with `#7a4a24` border). KPI cards
 cover the period, day, week, month, total and order count; the product ranking renders
-`<unidades> unidades` per row.
+`<unidades> unidades` and the `Ingresos` column per row, the latter formatted with the shared
+`money()` macro.
 
 ### `admin/pedidos.html` — `admin.pedidos` (`GET /admin/pedidos`)
 
@@ -105,14 +108,16 @@ Context: `form` (`ProductoForm`), `producto` (`None` when creating), `categorias
 
 Form fields (`multipart/form-data`): `csrf_token`, `nombre`, `descripcion`, `ingredientes`,
 `precio` (decimal, >= 0), `stock` (integer, >= 0), `categoria_id` (select of existing
-categories), `imagen` (optional file, one of png/jpg/jpeg/webp). Uploads are stored under
+categories), `activo` (checkbox, checked by default on create), `imagen` (optional file, one of
+png/jpg/jpeg/webp). Uploads are stored under
 `current_app.config["UPLOAD_FOLDER"]` (2 MB limit, random filename, header-byte verification)
 and persisted on the product as `img/productos/uploads/<random>.<ext>`.
 
 The image input carries `data-preview="imagen-preview"`; `admin.js` reads the selected file with
-`FileReader` and shows it in `#imagen-preview` (the current image is preloaded on edit). The form
-does not render an `activo` field because `ProductoForm` has no such field; activation is toggled
-from the list.
+`FileReader` and shows it in `#imagen-preview` (the current image is preloaded on edit).
+
+The checkbox is followed by a hidden `activo=0` fallback so an unchecked box submits `0`; on
+edit it reflects the product's current state. The list activation toggle keeps working.
 
 ### `admin/categorias.html` — `admin.categorias` (`GET|POST /admin/categorias`)
 
@@ -147,9 +152,6 @@ not ported. Deliberate differences from v0:
 
 - The dashboard period control is three links (`?periodo=…`) rather than a `<select>` so it works
   without JavaScript; the CSV button keeps the current period.
-- The popular-products ranking has no "Ingresos" column: the view context exposes only
-  `(nombre, unidades)`, not per-product revenue.
-- The product form has no "activo" checkbox: `ProductoForm` does not define that field.
 - Category editing is inline with a `<details>` disclosure (v0 used an inline state toggle); the
   standalone edit page remains available.
 - Delete confirmations use the shared `confirm_modal` macro (POST form + CSRF) instead of v0's
@@ -188,7 +190,8 @@ transition leaves the order unchanged. A normal form POST redirects back to
 
 Returns `text/csv; charset=utf-8` as `reporte-<periodo>.csv`. Columns:
 `Pedido, Fecha, Estado, Método, Entrega, Cliente, Contacto, Teléfono, Total`; then a blank line
-and `Producto más vendido, Unidades` for the top 10 products. Every cell beginning with
+and `Producto más vendido, Unidades, Ingresos` for the top 10 products (revenue formatted as
+`0.00`). Every cell beginning with
 `=`, `+`, `-`, or `@` is prefixed with `'` to prevent spreadsheet formula injection (RF-19).
 
 ## Notes

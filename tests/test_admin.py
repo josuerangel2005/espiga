@@ -164,4 +164,28 @@ def test_csv_export_sanitizes_cell_prefixes(admin_client, producto, db, value):
     response = admin_client.get("/admin/reportes.csv?periodo=mes")
     assert response.status_code == 200
     rows = list(csv.reader(io.StringIO(response.text, newline="")))
-    assert rows[-1] == [value if value == " Plain" else "'" + value, "1"]
+    assert rows[-1] == [value if value == " Plain" else "'" + value, "1", "10.00"]
+
+
+def test_csv_top_products_include_revenue(admin_client, producto, db):
+    import csv
+    import io
+
+    crear_pedido(db, producto, cantidad=3)
+
+    response = admin_client.get("/admin/reportes.csv?periodo=mes")
+    assert response.status_code == 200
+    rows = list(csv.reader(io.StringIO(response.text, newline="")))
+    header_index = rows.index(["Producto más vendido", "Unidades", "Ingresos"])
+    assert rows[header_index + 1] == ["Pan campesino", "3", "30.00"]
+
+
+def test_dashboard_ranking_shows_revenue(admin_client, producto, db):
+    crear_pedido(db, producto, cantidad=2)
+
+    response = admin_client.get("/admin?periodo=dia")
+    assert response.status_code == 200
+    text = response.text
+    assert "Ingresos" in text
+    ranking = text.split("Productos más populares", 1)[1]
+    assert "$20.00" in ranking

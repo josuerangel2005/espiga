@@ -88,14 +88,16 @@
             <th scope="col" class="p-2">Posición</th>
             <th scope="col" class="p-2">Producto</th>
             <th scope="col" class="p-2">Unidades</th>
+            <th scope="col" class="p-2">Ingresos</th>
           </tr>
         </thead>
         <tbody>
-          {% for producto, unidades in resumen.top_productos %}
+          {% for fila in resumen.top_productos %}
             <tr class="border-t border-line">
               <td class="p-2 text-muted">{{ loop.index }}</td>
-              <td class="p-2 font-semibold">{{ producto }}</td>
-              <td class="p-2">{{ unidades }} unidades</td>
+              <td class="p-2 font-semibold">{{ fila.nombre }}</td>
+              <td class="p-2">{{ fila.unidades }} unidades</td>
+              <td class="p-2">{{ money(fila.ingresos) }}</td>
             </tr>
           {% endfor %}
         </tbody>

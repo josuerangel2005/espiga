@@ -292,3 +292,68 @@ def test_delete_empty_category(admin_client, categoria, db):
     assert response.status_code == 302
     db.session.expire_all()
     assert db.session.get(Categoria, categoria.id) is None
+
+
+def _activo_input(html):
+    """Return the rendered <input> tag for the activo field."""
+    marker = 'name="activo"'
+    position = html.index(marker)
+    start = html.rfind("<input", 0, position)
+    end = html.index(">", position)
+    return html[start:end]
+
+
+def test_new_product_form_renders_activo_checked(admin_client):
+    response = admin_client.get("/admin/productos/nuevo")
+    assert response.status_code == 200
+    activo = _activo_input(response.text)
+    assert "checked" in activo
+
+
+def test_create_product_active_when_checked(admin_client, categoria, db):
+    from app.models import Producto
+
+    response = admin_client.post(
+        "/admin/productos/nuevo", data=_datos(categoria, activo="y")
+    )
+    assert response.status_code == 302
+    creado = db.session.scalar(db.select(Producto).filter_by(nombre="Baguette"))
+    assert creado.activo is True
+
+
+def test_create_product_inactive_when_unchecked(admin_client, categoria, db):
+    from app.models import Producto
+
+    response = admin_client.post(
+        "/admin/productos/nuevo", data=_datos(categoria, activo="0")
+    )
+    assert response.status_code == 302
+    creado = db.session.scalar(db.select(Producto).filter_by(nombre="Baguette"))
+    assert creado.activo is False
+
+
+def test_edit_product_can_deactivate(admin_client, producto, categoria, db):
+    from app.models import Producto
+
+    response = admin_client.post(
+        f"/admin/productos/{producto.id}/editar",
+        data=_datos(categoria, activo="0"),
+    )
+    assert response.status_code == 302
+    db.session.expire_all()
+    assert db.session.get(Producto, producto.id).activo is False
+
+
+def test_edit_form_reflects_inactive_state(admin_client, producto, db):
+    producto.activo = False
+    db.session.commit()
+
+    response = admin_client.get(f"/admin/productos/{producto.id}/editar")
+    assert response.status_code == 200
+    assert "checked" not in _activo_input(response.text)
+
+
+def test_edit_form_reflects_active_state(admin_client, producto):
+    response = admin_client.get(f"/admin/productos/{producto.id}/editar")
+    assert response.status_code == 200
+    assert "checked" in _activo_input(response.text)

@@ -136,8 +136,8 @@ def datos_graficas():
             "values": [resumen["comparacion"]["WEB"], resumen["comparacion"]["WHATSAPP"]],
         },
         "productos": {
-            "labels": [nombre for nombre, _ in top],
-            "values": [int(unidades) for _, unidades in top],
+            "labels": [fila.nombre for fila in top],
+            "values": [int(fila.unidades) for fila in top],
         },
         "ventas": {
             "dia": float(resumen["ventas_dia"]),
@@ -232,6 +232,7 @@ def producto_nuevo():
             precio=form.precio.data,
             stock=form.stock.data,
             categoria_id=form.categoria_id.data,
+            activo=form.activo.data,
             imagen=imagen or "img/productos/placeholder.svg",
         )
         db.session.add(producto)
@@ -260,6 +261,7 @@ def producto_editar(producto_id):
         producto.precio = form.precio.data
         producto.actualizar_stock(form.stock.data)
         producto.categoria_id = form.categoria_id.data
+        producto.activo = form.activo.data
         if imagen:
             producto.imagen = imagen
         db.session.commit()
@@ -400,9 +402,9 @@ def exportar_csv():
             f"{pedido.total:.2f}",
         )])
     writer.writerow([])
-    writer.writerow(["Producto más vendido", "Unidades"])
-    for nombre, unidades in top:
-        writer.writerow([_csv_cell(nombre), unidades])
+    writer.writerow(["Producto más vendido", "Unidades", "Ingresos"])
+    for fila in top:
+        writer.writerow([_csv_cell(fila.nombre), fila.unidades, f"{fila.ingresos:.2f}"])
 
     return Response(
         buffer.getvalue(),
