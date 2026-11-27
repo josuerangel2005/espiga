@@ -1,0 +1,34 @@
+# Feature: panaderia-mvp
+Objective: build the MVP described in `PROYECTO_PANADERIA.md` (Flask + SQLAlchemy + Jinja2, OOP, layered MVC). Code is written by Codex/OpenCode; the parent (Claude) plans, delegates and verifies.
+Branch: `feat/mvp` · Delivery: `ask-on-risk` · Test runner: `.venv/bin/pytest -q`
+
+## Specs
+
+- **S1 — Source of truth.** All functional requirements are `PROYECTO_PANADERIA.md` RF-01..RF-18 (RF-19 CSV export included as an extra), sections 3, 6, 7, 9, 10, 11 (MVP) and 12. Workers MUST read that file. Where this document and that file differ, this document wins (it records later decisions).
+- **S2 — Decided stack (resolves section 14).** Flask (app factory + blueprints), Flask-SQLAlchemy, Flask-Login, `werkzeug.security` for hashing, Flask-WTF for CSRF, Jinja2 templates, Tailwind via CDN (until the v0 UI is adapted), vanilla JS with `fetch` for the cart, Chart.js for admin charts. Database: SQLite in dev via `SQLALCHEMY_DATABASE_URI` env var (portable to PostgreSQL). Python 3.14 in `.venv`.
+- **S3 — Payment.** No payment gateway. Payment is cash on delivery / in store. Orders start in state `PENDIENTE`.
+- **S4 — Delivery.** User decision: "Yes, both (Recommended)" → `tipo_entrega = RECOGIDA | DOMICILIO`; `direccion_entrega` required only for `DOMICILIO`. No delivery fees, couriers or routes. Pre-fill the address from `Cliente.direccion` when logged in.
+- **S5 — OOP design.** Classes from section 6 of the source doc: `Usuario` abstract (ABC semantics; abstract method(s) overridden by `Cliente` and `Administrador`, SQLAlchemy single-table polymorphic inheritance on `rol`), encapsulated `_password_hash` with methods, `Carrito`/`ItemCarrito` as plain domain objects (serialized to the Flask session, not a DB table), `Pedido.cambiar_estado()` enforcing the allowed transitions `PENDIENTE → EN_PREPARACION → LISTO → ENTREGADO / CANCELADO` (cancel allowed from any non-final state), `DetallePedido` stores `precio_unitario` at confirmation, `GeneradorReportes` and `ServicioWhatsApp` as services. Business logic lives in models/services, never in routes.
+- **S6 — Order rules.** Web checkout requires login. WhatsApp order does not: visitor supplies `nombre_contacto` + `telefono_contacto` (validated); logged-in client data comes from profile. Every order (WEB or WHATSAPP) is persisted BEFORE opening WhatsApp; the message includes the order number, items, quantities, total, delivery type/address, URL-encoded with `urllib.parse.quote`, link `https://wa.me/<numero>?text=<mensaje>`. Bakery number from config `WHATSAPP_NUMERO`. Prices are always taken from the DB, never from the client. Inactive or out-of-stock products cannot be ordered.
+- **S7 — Security.** Role-based access (admin routes return 403/redirect for non-admins), CSRF on all forms and JSON POSTs, Jinja autoescape (no `|safe` on user data), ORM-only queries, input validation, `SECRET_KEY` from env.
+- **S8 — UI contract.** Templates are provisional until the v0 design arrives. Each route documents its template name and context variables in `docs/ui-contract.md` so the v0 adaptation (T5) only replaces markup. Responsive, mobile-first.
+- **S9 — Tooling.** `requirements.txt`, `config.py`, `run.py`, `seed.py` (categories, ~12 sample products, one admin `admin@panaderia.local` with password from env `ADMIN_PASSWORD` default `admin123` only in dev), `README.md` with setup/run/test instructions. Tests with pytest + an in-memory SQLite fixture; tests go through the public interface (Flask test client for routes).
+- **S10 — Brand.** Provisional brand (placeholder name "Panadería La Espiga", warm palette: crust brown, cream, wheat gold) via a single place (Tailwind config/CSS variables) so it is easy to change.
+
+## Tasks
+
+| ID | Specs | Scope | Route | Status | Commit |
+|---|---|---|---|---|---|
+| T1 | S1,S2,S5,S7,S9,S10 | Foundation: app factory, config, all models, services (reportes, whatsapp), Carrito domain, seed, base template, blueprint stubs registered, unit tests | delegated: codex (foundation everything else depends on) | pending | — |
+| T2 | S1,S6,S7,S8 | Auth (RF-05..08) + public catalog (RF-01..04) + cart/checkout/WhatsApp (RF-09..13) + client history | delegated: codex (after T1) | pending | — |
+| T3 | S1,S3,S5,S7,S8 | Admin panel (RF-14..19): CRUD products/categories, orders + state changes + method filter, dashboard Chart.js, popular ranking, clients, CSV | delegated: opencode, parallel with T2 (disjoint surface: `app/routes/admin.py`, `app/templates/admin/`, `app/static/js/admin*`, `tests/test_admin*.py`) | pending | — |
+| T4 | S8 | Adapt v0 UI zip into Jinja2 templates + static assets | delegated (waits on user's v0 zip) | blocked: waiting on v0 zip | — |
+| T5 | all | Independent verification of security (S7) + final README/docs | verifier | pending | — |
+
+Route evidence: user instruction (L1) forbids the parent writing code, so every code unit is delegated; T2/T3 run in parallel because they are independent behaviors with disjoint edit surfaces.
+
+## Log
+
+- **L1 (2026-11-26, user, verbatim):** "Analice la documentaciónd de este proyecto, la idea es completarlo, el flujo de trabajo será que usted piensa y use codex u opencode (o los dos en paralelo) para la implementación, usted no escribe código, además para la interfaz quiero que me de el prompt y yo con v0 la genero y le paso el zip para que usted mediante el anterior fluje la adapte"
+- **L2 (2026-11-26, user decisions):** Frontend "Jinja2 + v0 adapted (Recommended)"; Backend "Flask (Recommended)"; Payment "Cash on delivery / in store (Recommended)"; Delivery "Yes, both (Recommended)"; brand: provisional placeholder.
+- **L3:** Repo had only the scope doc. `git init`, base commit `70c5937`, branch `feat/mvp`. `.venv` with deps installed by parent (Codex sandbox has no network).

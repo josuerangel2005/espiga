@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() if csrf_token is defined else '' }}">
+  {% set brand = 'Panadería La Espiga' %}
+  <title>{% block title %}{{ brand }}{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --brand-crust: #432b20;
+      --brand-cream: #fff7e7;
+      --brand-wheat: #e3b24f;
+    }
+
+    body { background: var(--brand-cream); color: var(--brand-crust); }
+    header { border-bottom: 2px solid var(--brand-wheat); }
+  </style>
+</head>
+<body>
+  <header>
+    <nav aria-label="Navegación principal" class="mx-auto max-w-5xl px-5 py-4">
+      <a class="font-semibold underline" href="{{ url_for('catalogo.index') }}">{{ brand }}</a>
+    </nav>
+  </header>
+  <main class="mx-auto max-w-5xl px-5 py-12 sm:py-20">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p role="{{ 'alert' if category in ('error', 'danger') else 'status' }}">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
