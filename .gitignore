@@ -6,3 +6,5 @@ instance/
 .env
 .pytest_cache/
 .atl/
+.v0/
+node_modules/
