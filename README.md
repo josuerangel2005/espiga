@@ -30,6 +30,10 @@ See [`.env.example`](.env.example). Set values in `.env` locally or in the proce
 | `SQLALCHEMY_DATABASE_URI` | Preferred SQLAlchemy connection URL. The default SQLite file is `instance/panaderia.db`. |
 | `DATABASE_URL` | Fallback URL when `SQLALCHEMY_DATABASE_URI` is unset or empty. |
 | `WHATSAPP_NUMERO` | Bakery WhatsApp number in international format, with digits only. Set the real number before taking orders. |
+| `PANADERIA_DIRECCION` | Bakery address shown in the storefront footer. Optional; defaults to empty. |
+| `PANADERIA_HORARIO` | Opening hours shown in the footer. Optional; defaults to empty. |
+| `PANADERIA_INSTAGRAM` | Instagram profile URL. Optional; defaults to empty. Only absolute HTTP or HTTPS URLs are shown. |
+| `PANADERIA_FACEBOOK` | Facebook page URL. Optional; defaults to empty. Only absolute HTTP or HTTPS URLs are shown. |
 | `ADMIN_EMAIL` | Seed administrator email. Defaults to `admin@example.com`. |
 | `ADMIN_PASSWORD` | Initial seed administrator password. Use a unique password outside local development. |
 

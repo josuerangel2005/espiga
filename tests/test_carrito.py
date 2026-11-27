@@ -64,3 +64,36 @@ def test_cart_model_limits_distinct_products(pan):
     with pytest.raises(DomainError, match="50 productos distintos"):
         cart.cambiar_cantidad(pan.id, 1, acumular=True)
     assert len(cart.items) == 50
+
+
+def test_cart_thumbnail_is_derived_from_product_not_session(client, db, pan):
+    picture = "img/productos/pan.webp"
+    static_url = f"/static/{picture}"
+    pan.imagen = picture
+    db.session.commit()
+    payload = {"producto_id": pan.id}
+    added = client.post("/api/carrito/agregar", json=payload)
+    assert added.status_code == 200
+    assert added.json["items"][0]["imagen"] == static_url
+    updated = client.post("/api/carrito/actualizar", json=payload | {"cantidad": 2})
+    assert updated.status_code == 200
+    assert updated.json["items"][0]["imagen"] == static_url
+    with client.session_transaction() as session:
+        assert session["carrito"] == {str(pan.id): 2}
+
+    snapshot = client.get("/api/carrito")
+    assert snapshot.status_code == 200
+    assert snapshot.json == updated.json
+    cart = client.get("/carrito")
+    assert cart.status_code == 200
+    assert f'src="{static_url}"' in cart.text
+    assert "5000.00" in cart.text
+
+    pan.imagen = None
+    db.session.commit()
+    snapshot = client.get("/api/carrito")
+    assert snapshot.status_code == 200
+    assert snapshot.json["items"][0]["imagen"] is None
+    cart = client.get("/carrito")
+    assert cart.status_code == 200
+    assert 'src="/static/img/productos/placeholder.svg"' in cart.text

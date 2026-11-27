@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 from flask import Flask, render_template
 from flask_login import LoginManager
 from flask_sqlalchemy import SQLAlchemy
@@ -10,6 +12,18 @@ login_manager = LoginManager()
 login_manager.login_view = "auth.login"
 login_manager.login_message = "Inicia sesión para continuar."
 csrf = CSRFProtect()
+
+
+def _social_url(value):
+    if not value or any(ord(char) < 32 or char.isspace() or char == "\\" for char in value):
+        return ""
+    try:
+        url = urlsplit(value)
+        if url.scheme in ("http", "https") and url.hostname:
+            return value
+    except ValueError:
+        pass
+    return ""
 
 
 def create_app(config_name="development"):
@@ -29,6 +43,15 @@ def create_app(config_name="development"):
 
     for route in (catalogo, auth, carrito, admin):
         app.register_blueprint(route.bp)
+
+    @app.context_processor
+    def storefront_footer():
+        return {
+            "footer_direccion": app.config["PANADERIA_DIRECCION"].strip(),
+            "footer_horario": app.config["PANADERIA_HORARIO"].strip(),
+            "footer_instagram": _social_url(app.config["PANADERIA_INSTAGRAM"].strip()),
+            "footer_facebook": _social_url(app.config["PANADERIA_FACEBOOK"].strip()),
+        }
 
     @app.errorhandler(403)
     def forbidden(error):

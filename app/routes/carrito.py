@@ -26,6 +26,7 @@ def _snapshot(cart):
         items.append(dict(producto_id=item.producto_id, cantidad=item.cantidad,
                           nombre=product.nombre if product is not None else "Producto eliminado",
                           precio=f"{product.precio:.2f}" if product is not None else None,
+                          imagen=url_for("static", filename=product.imagen) if product and product.imagen else None,
                           subtotal=f"{subtotal:.2f}", disponible=item.esta_disponible()))
     return dict(items=items, total=f"{total:.2f}", count=sum(item["cantidad"] for item in items))
 

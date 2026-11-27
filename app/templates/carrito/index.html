@@ -13,6 +13,7 @@
         <ul class="divide-y divide-line">
           {% for item in carrito['items'] %}
             <li class="flex flex-wrap items-center gap-3 py-4">
+              <img src="{{ item.imagen or url_for('static', filename='img/productos/placeholder.svg') }}" alt="" width="64" height="64" class="size-16 shrink-0 rounded-lg object-cover">
               <div class="mr-auto">
                 <h3 class="text-lg font-semibold">{{ item.nombre }}</h3>
                 {% if not item.disponible %}<p class="text-sm text-red-800">No disponible en esta cantidad.</p>{% endif %}

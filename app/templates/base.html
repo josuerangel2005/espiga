@@ -8,15 +8,16 @@
   </a>
 {% endmacro %}
 {% macro category_links() %}
-  <a href="{{ url_for('catalogo.index', q=q|default(''), _anchor='catalogo') }}">Todos</a>
+  <a href="{{ url_for('catalogo.index', q=q|default(''), orden=orden|default(none), _anchor='catalogo') }}">Todos</a>
   {% for item in nav_categorias %}
-    <a href="{{ url_for('catalogo.index', categoria=item.id, q=q|default(''), _anchor='catalogo') }}">{{ item.nombre }}</a>
+    <a href="{{ url_for('catalogo.index', categoria=item.id, q=q|default(''), orden=orden|default(none), _anchor='catalogo') }}">{{ item.nombre }}</a>
   {% endfor %}
 {% endmacro %}
 {% macro search_form(id) %}
   <form action="{{ url_for('catalogo.index', _anchor='catalogo') }}" role="search" class="flex items-center gap-2 rounded-full border border-line bg-cream px-4 py-2.5">
     <label for="{{ id }}" class="sr-only">Buscar productos</label>
     {% if categoria is defined and categoria %}<input type="hidden" name="categoria" value="{{ categoria }}">{% endif %}
+    {% if orden %}<input type="hidden" name="orden" value="{{ orden }}">{% endif %}
     <input id="{{ id }}" name="q" type="search" value="{{ q|default('') }}" maxlength="120" placeholder="Buscar pan, pasteles y más…" class="w-full text-sm">
     <button type="submit" aria-label="Buscar">{{ icon('search', 'size-5 text-crust') }}</button>
   </form>
@@ -90,7 +91,18 @@
   </main>
   <footer class="mt-16 border-t border-line bg-[#f3e9d9] py-10">
     <div class="mx-auto grid w-[92%] max-w-[1440px] gap-8 text-sm sm:grid-cols-2">
-      <div>{{ brand_link() }}<p class="mt-3 text-muted">Tu panadería de barrio.</p></div>
+      <div>
+        {{ brand_link() }}
+        <p class="mt-3 text-muted">Tu panadería de barrio.</p>
+        {% if footer_direccion %}<p class="mt-2 text-muted">Dirección: {{ footer_direccion }}</p>{% endif %}
+        {% if footer_horario %}<p class="mt-2 text-muted">Horario: {{ footer_horario }}</p>{% endif %}
+        {% if footer_instagram or footer_facebook %}
+          <nav class="mt-3 flex flex-wrap gap-3 text-crust" aria-label="Redes sociales">
+            {% if footer_instagram %}<a href="{{ footer_instagram }}" target="_blank" rel="noopener noreferrer" class="underline">Instagram</a>{% endif %}
+            {% if footer_facebook %}<a href="{{ footer_facebook }}" target="_blank" rel="noopener noreferrer" class="underline">Facebook</a>{% endif %}
+          </nav>
+        {% endif %}
+      </div>
       <div><strong>La Espiga</strong><nav class="mt-3 flex flex-wrap gap-3" aria-label="Catálogo en el pie de página">{{ category_links() }}</nav></div>
     </div>
   </footer>

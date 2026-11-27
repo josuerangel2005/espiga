@@ -13,6 +13,10 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
     UPLOAD_FOLDER = str(Path(__file__).resolve().parent / "app/static/img/productos/uploads")
     MAX_CONTENT_LENGTH = 2 * 1024 * 1024
+    PANADERIA_DIRECCION = ""
+    PANADERIA_HORARIO = ""
+    PANADERIA_INSTAGRAM = ""
+    PANADERIA_FACEBOOK = ""
 
     @classmethod
     def settings(cls):
@@ -23,6 +27,10 @@ class Config:
                 os.getenv("SQLALCHEMY_DATABASE_URI") or os.getenv("DATABASE_URL") or "sqlite:///panaderia.db"
             ),
             "WHATSAPP_NUMERO": os.getenv("WHATSAPP_NUMERO", ""),
+            "PANADERIA_DIRECCION": os.getenv("PANADERIA_DIRECCION", ""),
+            "PANADERIA_HORARIO": os.getenv("PANADERIA_HORARIO", ""),
+            "PANADERIA_INSTAGRAM": os.getenv("PANADERIA_INSTAGRAM", ""),
+            "PANADERIA_FACEBOOK": os.getenv("PANADERIA_FACEBOOK", ""),
         }
 
 

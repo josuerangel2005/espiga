@@ -14,8 +14,17 @@ def navigation():
                 admin_dashboard="admin.dashboard" in current_app.view_functions)
 
 
-def _active_products():
-    return db.select(Producto).where(Producto.activo.is_(True)).order_by(Producto.nombre, Producto.id)
+def _requested_order():
+    value = request.args.get("orden")
+    return value if value in ("precio_asc", "precio_desc", "nombre") else None
+
+
+def _active_products(order=None):
+    prices = {"precio_asc": Producto.precio.asc(), "precio_desc": Producto.precio.desc()}
+    price_order = (prices[order],) if order in prices else ()
+    return db.select(Producto).where(Producto.activo.is_(True)).order_by(
+        *price_order, Producto.nombre, Producto.id,
+    )
 
 
 @bp.get("/")
@@ -24,13 +33,14 @@ def index():
     if categoria is not None and not 0 < categoria <= 2**31 - 1:
         categoria = None
     q = request.args.get("q", "").strip()[:120]
-    query = _active_products()
+    orden = _requested_order()
+    query = _active_products(orden)
     if categoria is not None:
         query = query.where(Producto.categoria_id == categoria)
     if q:
         query = query.where(Producto.nombre.icontains(q, autoescape=True))
     return render_template("catalogo/index.html", productos=db.session.scalars(query).all(),
-                           categoria=categoria, q=q)
+                           categoria=categoria, q=q, orden=orden)
 
 
 @bp.get("/producto/<int:id>")
@@ -41,4 +51,5 @@ def detalle(id):
     relacionados = db.session.scalars(_active_products().where(
         Producto.categoria_id == producto.categoria_id, Producto.id != producto.id,
     ).limit(4)).all()
-    return render_template("catalogo/detalle.html", producto=producto, relacionados=relacionados)
+    return render_template("catalogo/detalle.html", producto=producto, relacionados=relacionados,
+                           orden=_requested_order())
