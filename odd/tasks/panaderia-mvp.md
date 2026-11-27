@@ -28,8 +28,8 @@ Branch: `feat/mvp` · Delivery: `ask-on-risk` · Test runner: `.venv/bin/pytest 
 | T3 | S1,S3,S5,S7,S8 | Admin panel (RF-14..19): CRUD products/categories, orders + state changes + method filter, dashboard Chart.js, popular ranking, clients, CSV | delegated: opencode, parallel with T2 (disjoint surface: `app/routes/admin.py`, `app/templates/admin/`, `app/static/js/admin*`, `tests/test_admin*.py`) | done (full suite 55 passed, parent re-ran) | 6020494 |
 | T4a | S8,S11 | Storefront + shared layout/theme/macros/icons/CSS build from v0 | delegated: codex (parallel with T4b; owns shared files) | done (79 passed) | 53e73f4 |
 | T4b | S8,S11 | Admin templates from v0 (`app/templates/admin/**`, `admin.js`) | delegated: opencode (parallel) | done (seam: CSS rebuilt, full suite 87 passed) | de25579 |
-| T6a | S12a-c | Storefront gaps | delegated: codex (parallel) | in progress | — |
-| T6b | S12d-e | Admin gaps | delegated: opencode (parallel) | in progress | — |
+| T6a | S12a-c | Storefront gaps | delegated: codex (parallel) | done | 867e923 |
+| T6b | S12d-e | Admin gaps | delegated: opencode (parallel) | done | see L14 |
 | T5 | all | Independent verification of security (S7) + final README/docs | verifier: codex read-only + 1 codex correction batch | done (recheck: all 6 items RESOLVED; full suite 72 passed, parent run) | 6f616d2 |
 
 Route evidence: user instruction (L1) forbids the parent writing code, so every code unit is delegated; T2/T3 run in parallel because they are independent behaviors with disjoint edit surfaces.
@@ -49,3 +49,4 @@ Route evidence: user instruction (L1) forbids the parent writing code, so every 
 - **L11:** T4a 53e73f4, T4b de25579; seam check: CSS rebuilt + 87 passed; smoke render of all public pages 200. Parent found BUG via smoke login: seeded `admin@panaderia.local` rejected by email_validator (reserved TLD) → admin could not log in. Fixed (codex): ADMIN_EMAIL env, default admin@example.com, regression tests/test_seed.py (RED 400 → GREEN). Suite 89 passed. Pending: visual browser check by user; open UI items: cart thumbnails, price sort, footer real data, product form lacks `activo` checkbox, ranking revenue column, LOW_STOCK_THRESHOLD=5.
 - **L12 (2026-11-26, user, verbatim):** "si 5" → LOW_STOCK_THRESHOLD=5 confirmed; no code change.
 - **L13 (2026-11-26, user, verbatim):** "Si por favor ataque esas falencias" → S12, T6a/T6b launched in parallel.
+- **L14:** T6a 867e923 (codex, RED 7 failures→GREEN), T6b (opencode, RED 15 failures→GREEN; ProductoVendido NamedTuple keeps callers; DefaultCheckedBooleanField). Seam: CSS rebuilt, full suite 104 passed. Pending: user browser check.
