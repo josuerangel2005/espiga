@@ -19,11 +19,11 @@ Branch: `feat/mvp` · Delivery: `ask-on-risk` · Test runner: `.venv/bin/pytest 
 
 | ID | Specs | Scope | Route | Status | Commit |
 |---|---|---|---|---|---|
-| T1 | S1,S2,S5,S7,S9,S10 | Foundation: app factory, config, all models, services (reportes, whatsapp), Carrito domain, seed, base template, blueprint stubs registered, unit tests | delegated: codex (foundation everything else depends on) | pending | — |
-| T2 | S1,S6,S7,S8 | Auth (RF-05..08) + public catalog (RF-01..04) + cart/checkout/WhatsApp (RF-09..13) + client history | delegated: codex (after T1) | pending | — |
-| T3 | S1,S3,S5,S7,S8 | Admin panel (RF-14..19): CRUD products/categories, orders + state changes + method filter, dashboard Chart.js, popular ranking, clients, CSV | delegated: opencode, parallel with T2 (disjoint surface: `app/routes/admin.py`, `app/templates/admin/`, `app/static/js/admin*`, `tests/test_admin*.py`) | pending | — |
+| T1 | S1,S2,S5,S7,S9,S10 | Foundation: app factory, config, all models, services (reportes, whatsapp), Carrito domain, seed, base template, blueprint stubs registered, unit tests | delegated: codex (foundation everything else depends on) | done (13 tests green, parent re-ran) | 50484b8 |
+| T2 | S1,S6,S7,S8 | Auth (RF-05..08) + public catalog (RF-01..04) + cart/checkout/WhatsApp (RF-09..13) + client history | delegated: codex (after T1) | done (21 tests green, parent re-ran) | 4b0c189 |
+| T3 | S1,S3,S5,S7,S8 | Admin panel (RF-14..19): CRUD products/categories, orders + state changes + method filter, dashboard Chart.js, popular ranking, clients, CSV | delegated: opencode, parallel with T2 (disjoint surface: `app/routes/admin.py`, `app/templates/admin/`, `app/static/js/admin*`, `tests/test_admin*.py`) | done (full suite 55 passed, parent re-ran) | 6020494 |
 | T4 | S8 | Adapt v0 UI zip into Jinja2 templates + static assets | delegated (waits on user's v0 zip) | blocked: waiting on v0 zip | — |
-| T5 | all | Independent verification of security (S7) + final README/docs | verifier | pending | — |
+| T5 | all | Independent verification of security (S7) + final README/docs | verifier: codex read-only + 1 codex correction batch | done (recheck: all 6 items RESOLVED; full suite 72 passed, parent run) | 6f616d2 |
 
 Route evidence: user instruction (L1) forbids the parent writing code, so every code unit is delegated; T2/T3 run in parallel because they are independent behaviors with disjoint edit surfaces.
 
@@ -32,3 +32,9 @@ Route evidence: user instruction (L1) forbids the parent writing code, so every 
 - **L1 (2026-11-26, user, verbatim):** "Analice la documentaciónd de este proyecto, la idea es completarlo, el flujo de trabajo será que usted piensa y use codex u opencode (o los dos en paralelo) para la implementación, usted no escribe código, además para la interfaz quiero que me de el prompt y yo con v0 la genero y le paso el zip para que usted mediante el anterior fluje la adapte"
 - **L2 (2026-11-26, user decisions):** Frontend "Jinja2 + v0 adapted (Recommended)"; Backend "Flask (Recommended)"; Payment "Cash on delivery / in store (Recommended)"; Delivery "Yes, both (Recommended)"; brand: provisional placeholder.
 - **L3:** Repo had only the scope doc. `git init`, base commit `70c5937`, branch `feat/mvp`. `.venv` with deps installed by parent (Codex sandbox has no network).
+- **L4:** T1 done by Codex, parent re-ran `pytest -q` → 13 passed; spot-checked `ServicioPedidos` (atomic stock decrement with `UPDATE ... RETURNING`, rollback). Risk: item 2 (password/CSRF) and item 4 (concurrent stock) → covered by T5 verifier. `.atl/` (tooling) gitignored.
+- **L5:** T2 (codex) and T3 (opencode) launched in parallel. `config.py` owned by T2 only (adds WHATSAPP_NUMERO, UPLOAD_FOLDER, MAX_CONTENT_LENGTH); T3 writes `docs/ui-contract-admin.md`.
+- **L6:** T2 done by Codex; parent re-ran T2+T1 suites → 21 passed (11 warnings: WTForms deprecation, SQLAlchemy autoflush). Risk: item 2 (auth, CSRF, order access) → T5 verifier. Browser checks pending.
+- **L7:** T3 done by OpenCode; full suite 55 passed (parent re-ran). Deviations: CSV row query in route; invalid filters ignored; LOW_STOCK_THRESHOLD=5 (assumption, ask owner); implementation preceded first RED (worker admitted). T5 security verifier launched (codex -s read-only) over 70c5937..HEAD.
+- **L8:** T5 verifier (codex read-only): BLOCKERS B1 upload not decoded as image (S7 FAIL), B2 README missing (S9 FAIL). Non-blocking: dev SECRET_KEY random per process + prod cookies not Secure, CSV formula escape misses whitespace/control prefixes, no real concurrency test, cart limits in route (S5). Access control (19 admin routes 403/302), CSRF (400 without token), price tampering, guest confirmation ownership all PASSED. Parent installed pillow==13.0.0 (risk item 5, dependency). One correction batch launched (codex); then one recheck limited to these items.
+- **L9:** Correction batch 6f616d2 (codex). Limited recheck: B1,B2,N1-N4 RESOLVED. Verifier sandbox could not run tmp-dir tests (8 setup errors there); parent's writable run: 72 passed. Backend MVP complete. Next: T4 waits on user's v0 zip. Open question to user: LOW_STOCK_THRESHOLD=5.
