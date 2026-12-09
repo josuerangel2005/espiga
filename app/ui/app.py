@@ -17,6 +17,7 @@ from .widgets import Boton, ImagenCache
 ADMIN_SCREENS = {
     "admin_panel",
     "caja",
+    "cierre_caja",
     "ventas",
     "productos",
     "categorias",
@@ -164,6 +165,7 @@ class App(tk.Tk):
         enlaces = (
             ("Panel", "admin_panel"),
             ("Caja", "caja"),
+            ("Cierre de caja", "cierre_caja"),
             ("Ventas", "ventas"),
             ("Productos", "productos"),
             ("Categorías", "categorias"),
@@ -223,6 +225,7 @@ class App(tk.Tk):
         from .screens.admin_panel import AdminPanelScreen
         from .screens.admin_productos import AdminProductosScreen
         from .screens.caja import CajaScreen
+        from .screens.caja_cierre import CierreCajaScreen
         from .screens.inventario import InventarioScreen
         from .screens.login import LoginScreen
         from .screens.perfil import PerfilScreen
@@ -232,6 +235,7 @@ class App(tk.Tk):
             "login": lambda **kw: LoginScreen(self.contenido, self, **kw),
             "admin_panel": lambda **kw: AdminPanelScreen(self.contenido, self, **kw),
             "caja": lambda **kw: CajaScreen(self.contenido, self, **kw),
+            "cierre_caja": lambda **kw: CierreCajaScreen(self.contenido, self, **kw),
             "ventas": lambda **kw: VentasScreen(self.contenido, self, **kw),
             "productos": lambda **kw: AdminProductosScreen(self.contenido, self, **kw),
             "categorias": lambda **kw: AdminCategoriasScreen(self.contenido, self, **kw),

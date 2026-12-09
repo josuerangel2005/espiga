@@ -1,17 +1,21 @@
 from .admin import ServicioCategorias, ServicioProductos
 from .auth import ServicioAutenticacion
+from .caja import ServicioCaja
 from .carrito import ServicioCarrito
 from .catalogo import ORDENES, ServicioCatalogo
 from .dto import (
     CarritoVista,
     CategoriaVista,
+    CierreCajaVista,
     LineaCarritoVista,
     LineaVentaVista,
     MovimientoVista,
+    PrevisualizacionCajaVista,
     ProductoVista,
     UsuarioVista,
     VentaResumenVista,
     VentaVista,
+    cierre_a_vista,
     movimiento_a_vista,
     producto_a_vista,
     usuario_a_vista,
@@ -54,6 +58,7 @@ from .ventas import ServicioVentas
 __all__ = [
     "CarritoVista",
     "CategoriaVista",
+    "CierreCajaVista",
     "GeneradorReportes",
     "HEADERS",
     "IMAGE_FORMATS",
@@ -64,9 +69,11 @@ __all__ = [
     "MovimientoVista",
     "ORDENES",
     "PanelVista",
+    "PrevisualizacionCajaVista",
     "ProductoVendido",
     "ProductoVista",
     "ServicioAutenticacion",
+    "ServicioCaja",
     "ServicioCarrito",
     "ServicioCatalogo",
     "ServicioCategorias",
@@ -78,6 +85,7 @@ __all__ = [
     "UsuarioVista",
     "VentaResumenVista",
     "VentaVista",
+    "cierre_a_vista",
     "confirmar_password",
     "decimal_no_negativo",
     "entero_no_negativo",
