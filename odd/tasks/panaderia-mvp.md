@@ -68,4 +68,5 @@ Route evidence: user instruction (L1) forbids the parent writing code, so every 
 - **L16 (2026-12-08):** Scope narrowed to an internal inventory and cash register POS (RF-01..RF-29 in `PROYECTO_PANADERIA.md`); catalog/cart/order/WhatsApp flows dropped. Suite: 32 passed.
 - **L17 (2026-12-08, user, verbatim):** "si, crea la rama y haz los commits" → uncommitted work moved from `main` to `feat/desktop-pos` as c984dc1, 62e20bc, 7be516d (no AI attribution per user rule). c984dc1 passes alone (32 passed in clean worktree). Not pushed.
 - **L18 (2026-12-08, user, verbatim):** "actualiza el documento de tareas" → header and specs updated to the desktop app (S13-S16); S1-S12 marked superseded; T7-T9 recorded.
-- **Open:** no tests cover `app/ui` (~3.4k lines); `customtkinter` and `ttkbootstrap` are both used for theming. Next step: user decision on push/PR for `feat/desktop-pos`.
+- **Open:** no tests cover `app/ui` (~3.4k lines); `customtkinter` and `ttkbootstrap` are both used for theming. Next step: review and merge PR #1 (user decision).
+- **L19 (2026-12-08, user, verbatim):** "si, sube la rama y abre el PR" → `feat/desktop-pos` pushed; PR #1 opened against `main` (single PR, 4 commits): https://github.com/josuerangel2005/espiga/pull/1
