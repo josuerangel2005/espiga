@@ -1,6 +1,0 @@
-{% extends "base.html" %}
-{% from 'errors/_view.html' import error_view %}
-{% block title %}Acceso restringido{% endblock %}
-{% block content %}
-  {{ error_view(403, 'Acceso restringido', 'No tienes permiso para acceder a esta sección.') }}
-{% endblock %}
