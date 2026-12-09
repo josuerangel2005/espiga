@@ -50,3 +50,15 @@ Route evidence: user instruction (L1) forbids the parent writing code, so every 
 - **L12 (2026-11-26, user, verbatim):** "si 5" → LOW_STOCK_THRESHOLD=5 confirmed; no code change.
 - **L13 (2026-11-26, user, verbatim):** "Si por favor ataque esas falencias" → S12, T6a/T6b launched in parallel.
 - **L14:** T6a 867e923 (codex, RED 7 failures→GREEN), T6b (opencode, RED 15 failures→GREEN; ProductoVendido NamedTuple keeps callers; DefaultCheckedBooleanField). Seam: CSS rebuilt, full suite 104 passed. Pending: user browser check.
+
+---
+
+## Migración a escritorio (2026-12-07)
+
+La totalidad de la interfaz web fue reemplazada por una aplicación de escritorio en Python + Tkinter. Se eliminaron rutas, formularios, plantillas, JS/CSS, Flask y dependencias Node.
+
+- **Dominio y lógica de negocio:** portados a SQLAlchemy 2 plano (`app/domain`, `app/services`), conservando POO y añadiendo funciones puras para validación, formato y DTOs inmutables.
+- **Interfaz:** `app/ui` (shell, tema, widgets, gráficas en `tk.Canvas`, pantallas de cliente y administrador).
+- **Persistencia:** SQLite local creado por `seed.py`; sin servidor web.
+- **Pruebas:** reescritas contra dominio y servicios (62 pruebas verdes).
+- **Documentación:** `README.md`, `PROYECTO_PANADERIA.md` y `.env.example` actualizados; los contratos de UI web fueron eliminados.
