@@ -1,67 +1,117 @@
-# Panadería La Espiga
+# Espiga · Panadería artesanal
 
-Aplicación web para una panadería con catálogo público, carrito, pedidos web o por WhatsApp y un panel para gestionar productos, pedidos y ventas.
+Aplicación de escritorio interna para gestionar el inventario y la caja de una panadería. Está construida en Python con **Tkinter + CustomTkinter + ttkbootstrap**, **SQLAlchemy 2** y SQLite.
 
-This bakery storefront supports pickup and delivery, with payment in store or on delivery. It records orders before opening WhatsApp and does not process online payments.
+El acceso es exclusivo para administración. No hay catálogo público, registro de clientes ni tienda web.
 
-**Stack:** Python 3.14, Flask, SQLAlchemy, SQLite, Flask-Login, Flask-WTF, Jinja2, Tailwind CSS, vanilla JavaScript, Chart.js, Pillow, and pytest.
+## Requisitos
 
-## Run locally
+- Python 3.11 o superior (probado con 3.14).
+- Tkinter disponible en el sistema (`python -m tkinter` debe abrir una ventana).
+- Linux, macOS o Windows con entorno gráfico.
 
-From the repository root, using Python 3.14:
+## Puesta en marcha
 
-```sh
-python3.14 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 cp .env.example .env
-.venv/bin/python seed.py
-.venv/bin/python run.py
+python main.py
 ```
 
-Open <http://127.0.0.1:5000>. The seed creates the schema, sample categories and products, and a local administrator. Set `ADMIN_EMAIL` to override the default `admin@example.com` and `ADMIN_PASSWORD` to override the development password before the first seed. Rerunning the seed with the same email does not reset its password. Changing the email does not rename the existing account.
+La primera ejecución crea `panaderia.db` y siembra categorías, productos y un administrador de desarrollo:
 
-## Environment variables
+- Correo: `admin@example.com`
+- Contraseña: `admin123`
 
-See [`.env.example`](.env.example). Set values in `.env` locally or in the process environment for deployment.
+Define `ADMIN_PASSWORD` antes de sembrar para usar otra contraseña. El valor por defecto solo se aplica cuando `ALLOW_DEV_SEED_PASSWORD=1`.
 
-| Variable | Purpose |
-| --- | --- |
-| `SECRET_KEY` | Signs Flask sessions and CSRF tokens. Required in production. |
-| `SQLALCHEMY_DATABASE_URI` | Preferred SQLAlchemy connection URL. The default SQLite file is `instance/panaderia.db`. |
-| `DATABASE_URL` | Fallback URL when `SQLALCHEMY_DATABASE_URI` is unset or empty. |
-| `WHATSAPP_NUMERO` | Bakery WhatsApp number in international format, with digits only. Set the real number before taking orders. |
-| `PANADERIA_DIRECCION` | Bakery address shown in the storefront footer. Optional; defaults to empty. |
-| `PANADERIA_HORARIO` | Opening hours shown in the footer. Optional; defaults to empty. |
-| `PANADERIA_INSTAGRAM` | Instagram profile URL. Optional; defaults to empty. Only absolute HTTP or HTTPS URLs are shown. |
-| `PANADERIA_FACEBOOK` | Facebook page URL. Optional; defaults to empty. Only absolute HTTP or HTTPS URLs are shown. |
-| `ADMIN_EMAIL` | Seed administrator email. Defaults to `admin@example.com`. |
-| `ADMIN_PASSWORD` | Initial seed administrator password. Use a unique password outside local development. |
+## Funcionalidades
 
-## Development vs production
+### Panel
 
-- **Development:** `run.py` starts Flask's local server. If `SECRET_KEY` is unset, the app logs a warning and uses a stable development-only key. If `ADMIN_PASSWORD` is unset, the development seed uses `admin123`. Do not expose either default or the demo database publicly.
-- **Production:** Use `create_app("production")` with a production WSGI server behind HTTPS, not `run.py`. Set a private, persistent `SECRET_KEY` shared by all workers, a production database URL and the real WhatsApp number. Cookies marked Secure require HTTPS. Provision an administrator with a unique password; the demo seed commands above are for local use. Keep database and image uploads on persistent storage.
+- Ventas del día, semana y mes.
+- Total vendido y número de ventas.
+- Productos más vendidos y métodos de pago.
+- Bajo inventario y últimas ventas.
+- Exportación de reportes a CSV por periodo.
 
-## Run tests
+### Caja
 
-```sh
-.venv/bin/pytest -q
+- Búsqueda de productos por nombre y categoría.
+- Venta actual con cantidades, subtotal y total.
+- Cobro en efectivo con cálculo de cambio.
+- Movimientos de inventario generados automáticamente al vender.
+- Recibo de la venta confirmada.
+
+### Ventas
+
+- Historial de ventas con filtro por estado.
+- Detalle de cada venta con vendedor, líneas, total y cambio.
+- Anulación con motivo; restaura el stock y registra el movimiento de anulación.
+
+### Inventario
+
+- Ajuste manual de stock con motivo.
+- Historial de movimientos: entradas, ajustes, ventas y anulaciones.
+- Alertas de bajo inventario.
+
+### Productos y categorías
+
+- CRUD de productos con carga y validación de imágenes.
+- Control de disponibilidad para venta.
+- Gestión de categorías con protección de integridad.
+
+### Cuenta
+
+- Datos del administrador.
+- Cambio de contraseña.
+
+## Arquitectura
+
+```
+app/
+  domain/           Modelos SQLAlchemy y reglas puras (Carrito, ventas, inventario)
+  services/         Casos de uso, DTOs inmutables y validadores funcionales
+    └── *.py        auth, catálogo, carrito, ventas, inventario, reportes, admin…
+  infrastructure/   Motor SQLAlchemy, sesiones y creación del esquema
+  ui/               Shell Tkinter híbrido, tema, widgets, gráficas y pantallas
+assets/img/         Imágenes de productos y recursos visuales
+config.py           Configuración desde variables de entorno
+seed.py             Siembra idempotente de datos de ejemplo
+main.py             Punto de entrada de la aplicación
+tests/              Pruebas de dominio y servicios
 ```
 
-The suite uses isolated SQLite databases. The concurrent checkout test uses a temporary file-backed database so each checkout can use a separate connection.
+El diseño combina **POO** (entidades, servicios, pantallas) con **programación funcional** (DTOs inmutables, funciones puras de validación y formato, composición de helpers). La UI nunca accede al ORM directamente: las pantallas abren una sesión corta, llaman a un servicio y reciben DTOs listos para pintar.
 
-## Roles
+La capa visual usa un sistema híbrido: **CustomTkinter** para superficies redondeadas, botones, campos y diálogos; **ttkbootstrap** para el tema base y los controles ttk (tablas, scrollbars); y **tk.Canvas** para las gráficas. Incluye tokens de diseño, navegación activa, transiciones suaves, tarjetas KPI, estados vacíos, tooltips y tablas ordenables.
 
-- **Visitor:** Browse the catalog, use the cart, and place a WhatsApp order with contact details.
-- **Customer:** Check out on the web, manage a profile, and view order history.
-- **Administrator:** Manage products, categories and orders, see sales and customer reports, and export CSV. Product images are stored as still images with upload metadata removed.
+## Modelo de negocio
 
-## Project structure
+- `Venta` y `DetalleVenta`: venta en efectivo, total, monto recibido, cambio y estado (`COMPLETADA` / `ANULADA`).
+- `MovimientoInventario`: entradas, ajustes, ventas y anulaciones con cantidad firmada y stock resultante.
+- `MetodoPago`: por ahora solo `EFECTIVO`; el enum está preparado para agregar otros métodos.
+- Las ventas y anulaciones son atómicas: validan stock y efectivo, actualizan inventario y registran movimientos en una sola transacción.
 
-| Path | Responsibility |
+## Configuración
+
+Variables disponibles en `.env`:
+
+| Variable | Descripción |
 | --- | --- |
-| `app/models/`, `app/services/` | Domain objects, data models, ordering, reporting, and image processing |
-| `app/routes/`, `app/forms/` | HTTP endpoints and form validation |
-| `app/templates/`, `app/static/` | Jinja views, JavaScript, styles, and images |
-| `config.py`, `run.py`, `seed.py` | Configuration, local startup, and sample data |
-| `tests/` | Domain, HTTP, and checkout concurrency tests |
+| `SQLALCHEMY_DATABASE_URI` / `DATABASE_URL` | URL de SQLAlchemy. Por defecto `sqlite:///panaderia.db`. |
+| `PANADERIA_DIRECCION` | Dirección mostrada en el pie de página. |
+| `PANADERIA_HORARIO` | Horario mostrado en el pie de página. |
+| `ADMIN_EMAIL` | Correo del administrador sembrado (por defecto `admin@example.com`). |
+| `ADMIN_PASSWORD` | Contraseña del administrador sembrado. |
+| `ALLOW_DEV_SEED_PASSWORD` | `1` permite `admin123` cuando no hay `ADMIN_PASSWORD`. |
+
+## Pruebas
+
+```bash
+PYTHONPATH=. python -m pytest -q
+```
+
+Las pruebas cubren dominio, autenticación, ventas, inventario, productos, categorías, reportes, exportación, configuración y siembra. No requieren servidor gráfico.

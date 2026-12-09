@@ -1,8 +1,17 @@
 # Feature: panaderia-mvp
-Objective: build the MVP described in `PROYECTO_PANADERIA.md` (Flask + SQLAlchemy + Jinja2, OOP, layered MVC). Code is written by Codex/OpenCode; the parent (Claude) plans, delegates and verifies.
-Branch: `feat/mvp` · Delivery: `ask-on-risk` · Test runner: `.venv/bin/pytest -q`
+Objective: internal desktop inventory and cash register app described in `PROYECTO_PANADERIA.md` (Python + Tkinter/CustomTkinter/ttkbootstrap, SQLAlchemy 2, SQLite, OOP + functional DTOs/validation). The original Flask storefront MVP (S1-S12, T1-T6) is superseded and kept below as history.
+Branch: `feat/desktop-pos` (web MVP history on `main`) · Delivery: `ask-on-risk` · Test runner: `.venv/bin/pytest -q`
 
 ## Specs
+
+### Current (desktop app)
+
+- **S13 — Source of truth.** Functional requirements are `PROYECTO_PANADERIA.md` RF-01..RF-29 (authentication, cash register, sales, inventory, products/categories, reports), plus its sections "Modelo de datos", "Arquitectura", "Reglas de negocio" and "Fuera de alcance". Workers MUST read that file. Where this document and that file differ, this document wins.
+- **S14 — Stack and layers.** `app/domain` (entities and pure rules), `app/services` (use cases, immutable DTOs, validators), `app/infrastructure` (SQLAlchemy engine, sessions, schema), `app/ui` (Tkinter shell, hybrid theme, widgets, screens). The UI opens short sessions and consumes services; it never touches the ORM directly. Entry point `main.py`; `seed.py` is idempotent; `werkzeug.security` only for password hashing.
+- **S15 — Scope.** Admin-only access. Out of scope: web store, customer registration, public cart, online checkout, card/transfer payments, WhatsApp/email/SMS, multi-user server or cloud sync. Payment method is `EFECTIVO` (enum open for future methods).
+- **S16 — Tests.** pytest against domain and services through their public interface, in-memory SQLite. Run: `.venv/bin/pytest -q`.
+
+### Superseded (Flask web MVP, history only — do not implement)
 
 - **S1 — Source of truth.** All functional requirements are `PROYECTO_PANADERIA.md` RF-01..RF-18 (RF-19 CSV export included as an extra), sections 3, 6, 7, 9, 10, 11 (MVP) and 12. Workers MUST read that file. Where this document and that file differ, this document wins (it records later decisions).
 - **S2 — Decided stack (resolves section 14).** Flask (app factory + blueprints), Flask-SQLAlchemy, Flask-Login, `werkzeug.security` for hashing, Flask-WTF for CSRF, Jinja2 templates, Tailwind via CDN (until the v0 UI is adapted), vanilla JS with `fetch` for the cart, Chart.js for admin charts. Database: SQLite in dev via `SQLALCHEMY_DATABASE_URI` env var (portable to PostgreSQL). Python 3.14 in `.venv`.
@@ -31,6 +40,11 @@ Branch: `feat/mvp` · Delivery: `ask-on-risk` · Test runner: `.venv/bin/pytest 
 | T6a | S12a-c | Storefront gaps | delegated: codex (parallel) | done | 867e923 |
 | T6b | S12d-e | Admin gaps | delegated: opencode (parallel) | done | see L14 |
 | T5 | all | Independent verification of security (S7) + final README/docs | verifier: codex read-only + 1 codex correction batch | done (recheck: all 6 items RESOLVED; full suite 72 passed, parent run) | 6f616d2 |
+| T7 | S13-S16 | Desktop migration: core layer (domain/infrastructure/services + tests, Flask and Node removed) | inline (parent session, 2026-12-07/08) | done (32 passed; commit verified alone in clean worktree) | c984dc1 |
+| T8 | S13-S15 | Desktop UI: shell, theme, widgets, canvas charts, screens; images moved to `assets/` | inline | done (no UI tests; runtime smoke run during migration) | 62e20bc |
+| T9 | S13 | Docs: README, `PROYECTO_PANADERIA.md`, web UI contracts removed | inline | done (structural readback) | 7be516d |
+
+Tasks T1-T6 belong to the superseded web MVP.
 
 Route evidence: user instruction (L1) forbids the parent writing code, so every code unit is delegated; T2/T3 run in parallel because they are independent behaviors with disjoint edit surfaces.
 
@@ -50,3 +64,9 @@ Route evidence: user instruction (L1) forbids the parent writing code, so every 
 - **L12 (2026-11-26, user, verbatim):** "si 5" → LOW_STOCK_THRESHOLD=5 confirmed; no code change.
 - **L13 (2026-11-26, user, verbatim):** "Si por favor ataque esas falencias" → S12, T6a/T6b launched in parallel.
 - **L14:** T6a 867e923 (codex, RED 7 failures→GREEN), T6b (opencode, RED 15 failures→GREEN; ProductoVendido NamedTuple keeps callers; DefaultCheckedBooleanField). Seam: CSS rebuilt, full suite 104 passed. Pending: user browser check.
+- **L15 (2026-12-07):** Web UI replaced by a Tkinter desktop app; Flask, routes, forms, templates, JS/CSS and Node tooling removed. Domain and business logic ported to plain SQLAlchemy 2 (`app/domain`, `app/services`) keeping OOP and adding pure functions for validation, formatting and immutable DTOs. Tests rewritten against domain and services (62 passed at that point). The user's request for the migration was not recorded verbatim.
+- **L16 (2026-12-08):** Scope narrowed to an internal inventory and cash register POS (RF-01..RF-29 in `PROYECTO_PANADERIA.md`); catalog/cart/order/WhatsApp flows dropped. Suite: 32 passed.
+- **L17 (2026-12-08, user, verbatim):** "si, crea la rama y haz los commits" → uncommitted work moved from `main` to `feat/desktop-pos` as c984dc1, 62e20bc, 7be516d (no AI attribution per user rule). c984dc1 passes alone (32 passed in clean worktree). Not pushed.
+- **L18 (2026-12-08, user, verbatim):** "actualiza el documento de tareas" → header and specs updated to the desktop app (S13-S16); S1-S12 marked superseded; T7-T9 recorded.
+- **Open:** no tests cover `app/ui` (~3.4k lines); `customtkinter` and `ttkbootstrap` are both used for theming. Next step: review and merge PR #1 (user decision).
+- **L19 (2026-12-08, user, verbatim):** "si, sube la rama y abre el PR" → `feat/desktop-pos` pushed; PR #1 opened against `main` (single PR, 4 commits): https://github.com/josuerangel2005/espiga/pull/1
