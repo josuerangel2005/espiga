@@ -1,65 +1,55 @@
 import logging
 import os
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 logger = logging.getLogger(__name__)
 
+BASE_DIR = Path(__file__).resolve().parent
+ASSETS_DIR = BASE_DIR / "assets"
+DEFAULT_DATABASE_PATH = BASE_DIR / "panaderia.db"
 
+
+def _database_url(raw: str | None) -> str:
+    """Normalize the configured database URL into an absolute SQLite path."""
+    raw = (raw or "").strip()
+    if not raw:
+        return f"sqlite:///{DEFAULT_DATABASE_PATH.as_posix()}"
+    if raw in {"sqlite://", "sqlite:///:memory:"}:
+        return raw
+    if raw.startswith("sqlite:///") and not raw.startswith("sqlite:////"):
+        candidate = Path(raw.removeprefix("sqlite:///"))
+        if not candidate.is_absolute():
+            candidate = (BASE_DIR / candidate).resolve()
+        return f"sqlite:///{candidate.as_posix()}"
+    return raw
+
+
+@dataclass(frozen=True, slots=True)
 class Config:
-    SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SESSION_COOKIE_HTTPONLY = True
-    SESSION_COOKIE_SAMESITE = "Lax"
-    UPLOAD_FOLDER = str(Path(__file__).resolve().parent / "app/static/img/productos/uploads")
-    MAX_CONTENT_LENGTH = 2 * 1024 * 1024
-    PANADERIA_DIRECCION = ""
-    PANADERIA_HORARIO = ""
-    PANADERIA_INSTAGRAM = ""
-    PANADERIA_FACEBOOK = ""
+    database_url: str
+    direccion: str = ""
+    horario: str = ""
+    uploads_dir: Path = field(default_factory=lambda: ASSETS_DIR / "img/productos/uploads")
+    allow_dev_seed_password: bool = True
 
     @classmethod
-    def settings(cls):
+    def from_env(cls, *, testing: bool = False) -> "Config":
         load_dotenv()
-        return {
-            "SECRET_KEY": os.getenv("SECRET_KEY"),
-            "SQLALCHEMY_DATABASE_URI": (
-                os.getenv("SQLALCHEMY_DATABASE_URI") or os.getenv("DATABASE_URL") or "sqlite:///panaderia.db"
+        if testing:
+            return cls(
+                database_url="sqlite:///:memory:",
+                uploads_dir=ASSETS_DIR / "img/productos/uploads",
+                allow_dev_seed_password=True,
+            )
+        return cls(
+            database_url=_database_url(
+                os.getenv("SQLALCHEMY_DATABASE_URI") or os.getenv("DATABASE_URL")
             ),
-            "WHATSAPP_NUMERO": os.getenv("WHATSAPP_NUMERO", ""),
-            "PANADERIA_DIRECCION": os.getenv("PANADERIA_DIRECCION", ""),
-            "PANADERIA_HORARIO": os.getenv("PANADERIA_HORARIO", ""),
-            "PANADERIA_INSTAGRAM": os.getenv("PANADERIA_INSTAGRAM", ""),
-            "PANADERIA_FACEBOOK": os.getenv("PANADERIA_FACEBOOK", ""),
-        }
-
-
-class DevConfig(Config):
-    ALLOW_DEV_SEED_PASSWORD = True
-
-    @classmethod
-    def settings(cls):
-        settings = super().settings()
-        if not settings["SECRET_KEY"]:
-            logger.warning("SECRET_KEY is unset; using the development-only default.")
-            settings["SECRET_KEY"] = "panaderia-development-only"
-        settings["WHATSAPP_NUMERO"] = settings["WHATSAPP_NUMERO"] or "573001234567"
-        return settings
-
-
-class ProductionConfig(Config):
-    SESSION_COOKIE_SECURE = True
-    REMEMBER_COOKIE_SECURE = True
-
-
-class TestConfig(Config):
-    TESTING = True
-    WTF_CSRF_ENABLED = False
-
-    @classmethod
-    def settings(cls):
-        return {
-            "SECRET_KEY": "test-only",
-            "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
-            "WHATSAPP_NUMERO": "573001234567",
-        }
+            direccion=os.getenv("PANADERIA_DIRECCION", ""),
+            horario=os.getenv("PANADERIA_HORARIO", ""),
+            uploads_dir=ASSETS_DIR / "img/productos/uploads",
+            allow_dev_seed_password=os.getenv("ALLOW_DEV_SEED_PASSWORD", "1") == "1",
+        )

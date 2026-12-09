@@ -1,29 +1,52 @@
-from pathlib import Path
-import sys
+from __future__ import annotations
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 
-
-@pytest.fixture
-def app():
-    from app import create_app, db
-
-    application = create_app("testing")
-    with application.app_context():
-        db.create_all()
-        yield application
-        db.session.remove()
-        db.drop_all()
+from app.domain import Categoria, Producto, Usuario
+from app.infrastructure.database import Database
+from app.services.dto import usuario_a_vista
 
 
 @pytest.fixture
-def db(app):
-    from app import db
-    return db
+def db():
+    database = Database("sqlite:///:memory:")
+    database.create_all()
+    try:
+        yield database
+    finally:
+        database.drop_all()
 
 
 @pytest.fixture
-def client(app):
-    return app.test_client()
+def admin(db):
+    with db.session() as session:
+        usuario = Usuario(
+            nombre="Administrador",
+            correo="admin@example.com",
+            telefono="3001234567",
+        )
+        usuario.set_password("admin123")
+        session.add(usuario)
+        session.flush()
+        return usuario_a_vista(usuario)
+
+
+@pytest.fixture
+def negocio(db):
+    with db.session() as session:
+        categoria = Categoria(nombre="Pan")
+        session.add(categoria)
+        session.flush()
+        producto = Producto(
+            nombre="Pan campesino",
+            precio=Decimal("1000.00"),
+            stock=10,
+            activo=True,
+            categoria_id=categoria.id,
+        )
+        session.add(producto)
+        session.flush()
+        return SimpleNamespace(categoria_id=categoria.id, producto_id=producto.id)

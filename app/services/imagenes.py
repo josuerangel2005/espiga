@@ -3,28 +3,31 @@ from pathlib import Path
 from secrets import token_hex
 
 from PIL import Image
-from werkzeug.utils import secure_filename
 
-from app.models import DomainError
+from app.domain import DomainError
 
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 MAX_IMAGE_DIMENSION = 4000
 IMAGE_FORMATS = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".webp": "WEBP"}
 
 
-def save_product_image(upload, directory):
-    if upload is None or not upload.filename:
+def guardar_imagen(origen: str | Path, directory: str | Path) -> str | None:
+    """Validate an image file, strip its metadata and store it with a random name."""
+    if origen is None:
         return None
-
-    extension = Path(secure_filename(upload.filename)).suffix.lower()
+    source = Path(origen)
+    if not source.name:
+        return None
+    extension = source.suffix.lower()
     image_format = IMAGE_FORMATS.get(extension)
     if image_format is None:
         raise DomainError("Formato de imagen no permitido (png, jpg, jpeg, webp).")
-
-    data = upload.read(MAX_IMAGE_BYTES + 1)
-    if len(data) > MAX_IMAGE_BYTES:
+    if not source.is_file():
+        raise DomainError("El archivo de imagen no existe.")
+    if source.stat().st_size > MAX_IMAGE_BYTES:
         raise DomainError("La imagen supera el límite de 2 MB.")
 
+    data = source.read_bytes()
     stream = BytesIO(data)
     output = BytesIO()
     try:
@@ -46,9 +49,9 @@ def save_product_image(upload, directory):
     except (OSError, SyntaxError, ValueError, OverflowError) as error:
         raise DomainError("El archivo no es una imagen válida.") from error
 
-    directory = Path(directory)
-    directory.mkdir(parents=True, exist_ok=True)
+    target = Path(directory)
+    target.mkdir(parents=True, exist_ok=True)
     filename = f"{token_hex(16)}{extension}"
-    with (directory / filename).open("xb") as destination:
+    with (target / filename).open("xb") as destination:
         destination.write(output.getbuffer())
     return f"img/productos/uploads/{filename}"
