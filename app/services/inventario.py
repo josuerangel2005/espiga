@@ -9,7 +9,7 @@ from app.domain import (
 )
 
 from .dto import MovimientoVista, ProductoVista, movimiento_a_vista, producto_a_vista
-from .validacion import entero_no_negativo, requerido
+from .validacion import entero_no_negativo, entero_positivo, limpiar, requerido
 
 
 class ServicioInventario:
@@ -52,6 +52,39 @@ class ServicioInventario:
             self.session.rollback()
             raise
         return producto_a_vista(producto)
+
+    def registrar_entrada(
+        self,
+        producto_id: int,
+        cantidad: object,
+        motivo: object = "",
+        *,
+        usuario_id: int | None = None,
+    ) -> MovimientoVista:
+        if type(producto_id) is not int or producto_id <= 0:
+            raise DomainError("El producto no es válido.")
+        producto = self.session.get(Producto, producto_id)
+        if producto is None:
+            raise DomainError("El producto no existe.")
+        unidades = entero_positivo(cantidad, campo="La cantidad")
+        razon = limpiar(motivo, 250, campo="El motivo")
+        stock = producto.stock + unidades
+        producto.actualizar_stock(stock)
+        movimiento = MovimientoInventario(
+            producto=producto,
+            usuario_id=usuario_id,
+            tipo=TipoMovimiento.ENTRADA,
+            cantidad=unidades,
+            stock_resultante=stock,
+            motivo=razon or None,
+        )
+        self.session.add(movimiento)
+        try:
+            self.session.commit()
+        except Exception:
+            self.session.rollback()
+            raise
+        return movimiento_a_vista(movimiento)
 
     def movimientos(
         self,

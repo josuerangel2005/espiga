@@ -6,9 +6,9 @@ from tkinter import ttk
 
 from app.domain import DomainError
 from app.services import ServicioInventario, ServicioProductos
-from app.services.validacion import entero_no_negativo
+from app.services.validacion import entero_no_negativo, entero_positivo
 
-from ..widgets import Boton, Campo, DialogoBase, Tabla, Tarjeta
+from ..widgets import Boton, Campo, DialogoBase, Selector, Tabla, Tarjeta
 from .base import Pantalla, encabezado
 
 
@@ -57,6 +57,77 @@ class AjusteStockDialogo(DialogoBase):
         self.destroy()
 
 
+class EntradaMercanciaDialogo(DialogoBase):
+    def __init__(self, master, app, productos, producto=None) -> None:
+        super().__init__(master, "Entrada de mercancía", ancho=500, alto=400)
+        self.app = app
+        self.productos = list(productos)
+        self.guardado = False
+        self.cuerpo.columnconfigure(0, weight=1)
+        ttk.Label(
+            self.cuerpo, text="Registrar entrada", style="H3.TLabel"
+        ).grid(row=0, column=0, sticky="w")
+        ttk.Label(
+            self.cuerpo,
+            text="Suma reposición o producción al stock del producto.",
+            style="Muted.TLabel",
+        ).grid(row=1, column=0, sticky="w", pady=(0, 14))
+
+        etiquetas = []
+        for item in self.productos:
+            repetidos = sum(1 for otro in self.productos if otro.nombre == item.nombre)
+            etiquetas.append(
+                f"{item.nombre} (#{item.id})" if repetidos > 1 else item.nombre
+            )
+        self.etiquetas = dict(zip(etiquetas, self.productos))
+
+        self.producto = Selector(
+            self.cuerpo, width=52, values=etiquetas
+        )
+        self.producto.grid(row=2, column=0, sticky="w", pady=(0, 12))
+        if producto is not None:
+            seleccion = next(
+                (
+                    etiqueta
+                    for etiqueta, item in self.etiquetas.items()
+                    if item.id == producto.id
+                ),
+                etiquetas[0],
+            )
+        else:
+            seleccion = etiquetas[0]
+        self.producto.set(seleccion)
+
+        self.cantidad = Campo(self.cuerpo, "Cantidad", valor="1")
+        self.cantidad.grid(row=3, column=0, sticky="ew", pady=(0, 12))
+        self.motivo = Campo(self.cuerpo, "Motivo (opcional)")
+        self.motivo.grid(row=4, column=0, sticky="ew")
+        self.error = ttk.Label(self.cuerpo, text="", style="Error.TLabel", wraplength=420)
+        self.error.grid(row=5, column=0, sticky="w", pady=(10, 0))
+        self.boton_secundario("Cancelar", self.destroy)
+        self.boton("Registrar entrada", self._guardar)
+
+    def _guardar(self) -> None:
+        self.error.configure(text="")
+        try:
+            producto = self.etiquetas.get(self.producto.get())
+            if producto is None:
+                raise DomainError("Selecciona un producto.")
+            cantidad = entero_positivo(self.cantidad.get(), campo="La cantidad")
+            with self.app.db.session() as session:
+                ServicioInventario(session).registrar_entrada(
+                    producto.id,
+                    cantidad,
+                    self.motivo.get(),
+                    usuario_id=self.app.sesion.usuario_id,
+                )
+        except DomainError as error:
+            self.error.configure(text=str(error))
+            return
+        self.guardado = True
+        self.destroy()
+
+
 class InventarioScreen(Pantalla):
     def __init__(self, master, app, **kwargs) -> None:
         super().__init__(master, app, **kwargs)
@@ -76,8 +147,14 @@ class InventarioScreen(Pantalla):
         acciones.pack(side="right")
         Boton(
             acciones,
-            text="Ajustar stock",
+            text="Entrada de mercancía",
             style="Accent.TButton",
+            command=self._entrada,
+        ).pack(side="left", padx=(0, 8))
+        Boton(
+            acciones,
+            text="Ajustar stock",
+            style="Ghost.TButton",
             command=self._ajustar,
         ).pack(side="left", padx=(0, 8))
         Boton(
@@ -185,4 +262,22 @@ class InventarioScreen(Pantalla):
         dialogo.wait_window()
         if dialogo.guardado:
             self.app.notificar("Stock actualizado.", "ok")
+            self._cargar()
+
+    def _entrada(self) -> None:
+        with self.app.db.session() as session:
+            productos = ServicioProductos(
+                session, self.app.config_app.uploads_dir
+            ).listar()
+        if not productos:
+            self.app.notificar(
+                "No hay productos para registrar una entrada.", "error"
+            )
+            return
+        dialogo = EntradaMercanciaDialogo(
+            self, self.app, productos, self._seleccionado()
+        )
+        dialogo.wait_window()
+        if dialogo.guardado:
+            self.app.notificar("Entrada registrada.", "ok")
             self._cargar()
