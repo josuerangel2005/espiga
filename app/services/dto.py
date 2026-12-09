@@ -4,7 +4,14 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 
-from app.domain import DetalleVenta, MovimientoInventario, Producto, Usuario, Venta
+from app.domain import (
+    CierreCaja,
+    DetalleVenta,
+    MovimientoInventario,
+    Producto,
+    Usuario,
+    Venta,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,6 +120,31 @@ class MovimientoVista:
     usuario: str
 
 
+@dataclass(frozen=True, slots=True)
+class PrevisualizacionCajaVista:
+    fecha_apertura: datetime | None
+    fondo_inicial: Decimal
+    ventas_efectivo: Decimal
+    numero_ventas: int
+    efectivo_esperado: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class CierreCajaVista:
+    id: int
+    fecha_apertura: datetime | None
+    fecha_cierre: datetime
+    usuario_id: int
+    vendedor: str
+    fondo_inicial: Decimal
+    ventas_efectivo: Decimal
+    numero_ventas: int
+    efectivo_esperado: Decimal
+    efectivo_contado: Decimal
+    diferencia: Decimal
+    notas: str
+
+
 def _valor_enum(valor: object) -> str:
     return valor.value if hasattr(valor, "value") else str(valor)
 
@@ -182,6 +214,24 @@ def venta_resumen(venta: Venta) -> VentaResumenVista:
         metodo_pago=_valor_enum(venta.metodo_pago),
         total=venta.total,
         vendedor=vendedor,
+    )
+
+
+def cierre_a_vista(cierre: CierreCaja) -> CierreCajaVista:
+    vendedor = cierre.usuario.nombre if cierre.usuario is not None else "Sin usuario"
+    return CierreCajaVista(
+        id=cierre.id,
+        fecha_apertura=cierre.fecha_apertura,
+        fecha_cierre=cierre.fecha_cierre,
+        usuario_id=cierre.usuario_id,
+        vendedor=vendedor,
+        fondo_inicial=cierre.fondo_inicial,
+        ventas_efectivo=cierre.ventas_efectivo,
+        numero_ventas=cierre.numero_ventas,
+        efectivo_esperado=cierre.efectivo_esperado,
+        efectivo_contado=cierre.efectivo_contado,
+        diferencia=cierre.diferencia,
+        notas=cierre.notas or "",
     )
 
 

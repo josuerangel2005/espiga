@@ -1,7 +1,8 @@
 import sqlite3
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -19,7 +20,29 @@ from app.domain import (
 )
 
 from .dto import VentaResumenVista, VentaVista, venta_a_vista, venta_resumen
-from .validacion import decimal_no_negativo, entero_positivo
+from .validacion import decimal_no_negativo, entero_positivo, limpiar
+
+
+def _rango_del_dia(valor: date | datetime) -> tuple[date, datetime, datetime]:
+    """Return the local day and its inclusive [start, end) range as naive UTC."""
+    if isinstance(valor, datetime):
+        dia = valor.date()
+    elif isinstance(valor, date):
+        dia = valor
+    else:
+        raise DomainError("La fecha del filtro no es válida.")
+    inicio = datetime.combine(dia, time.min).astimezone(timezone.utc).replace(tzinfo=None)
+    fin = (
+        datetime.combine(dia + timedelta(days=1), time.min)
+        .astimezone(timezone.utc)
+        .replace(tzinfo=None)
+    )
+    return dia, inicio, fin
+
+
+def _escapar_like(termino: str) -> str:
+    """Escape SQL LIKE wildcards so user text is matched literally."""
+    return termino.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 class ServicioVentas:
@@ -147,6 +170,9 @@ class ServicioVentas:
         *,
         estado: str | None = None,
         limit: int | None = None,
+        desde: date | datetime | None = None,
+        hasta: date | datetime | None = None,
+        texto: str | None = None,
     ) -> list[VentaResumenVista]:
         consulta = select(Venta).options(joinedload(Venta.usuario))
         if estado:
@@ -154,6 +180,31 @@ class ServicioVentas:
                 consulta = consulta.where(Venta.estado == EstadoVenta(estado))
             except ValueError as error:
                 raise DomainError("El estado de la venta no es válido.") from error
+
+        rango_desde = _rango_del_dia(desde) if desde is not None else None
+        rango_hasta = _rango_del_dia(hasta) if hasta is not None else None
+        if rango_desde and rango_hasta and rango_desde[0] > rango_hasta[0]:
+            raise DomainError(
+                "La fecha inicial no puede ser posterior a la fecha final."
+            )
+        if rango_desde:
+            consulta = consulta.where(Venta.fecha >= rango_desde[1])
+        if rango_hasta:
+            consulta = consulta.where(Venta.fecha < rango_hasta[2])
+
+        if texto is not None:
+            termino = limpiar(texto, 120, campo="La búsqueda")
+            if termino.startswith("#"):
+                termino = termino[1:].strip()
+            if termino:
+                patron = f"%{_escapar_like(termino)}%"
+                criterios = [
+                    Venta.usuario.has(Usuario.nombre.ilike(patron, escape="\\"))
+                ]
+                if termino.isdigit():
+                    criterios.append(Venta.id == int(termino))
+                consulta = consulta.where(or_(*criterios))
+
         consulta = consulta.order_by(Venta.fecha.desc(), Venta.id.desc())
         if limit is not None:
             if type(limit) is not int or limit < 0:
