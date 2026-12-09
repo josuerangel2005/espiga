@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from tkinter import filedialog, ttk
+from datetime import datetime
+from tkinter import filedialog, messagebox, ttk
 
 from app.domain import DomainError
 from app.services import ServicioPanel, formatear_moneda, guardar_csv
+from app.services.respaldo import ServicioRespaldo
 
 from ..charts import GraficaBarras, GraficaDonut
 from ..widgets import Boton, Selector, StatCard, Tarjeta
@@ -33,6 +35,18 @@ class AdminPanelScreen(Pantalla):
         Boton(
             acciones, text="Exportar CSV", style="Ghost.TButton", command=self._exportar
         ).pack(side="left")
+        Boton(
+            acciones,
+            text="Crear respaldo",
+            style="Ghost.TButton",
+            command=self._crear_respaldo,
+        ).pack(side="left", padx=(8, 0))
+        Boton(
+            acciones,
+            text="Restaurar respaldo",
+            style="Ghost.TButton",
+            command=self._restaurar_respaldo,
+        ).pack(side="left", padx=(8, 0))
         Boton(
             acciones, text="Actualizar", style="Accent.TButton", command=self._cargar
         ).pack(side="left", padx=(8, 0))
@@ -167,3 +181,52 @@ class AdminPanelScreen(Pantalla):
             self.app.notificar(f"No se pudo exportar: {error}", "error")
             return
         self.app.notificar("Reporte CSV guardado.", "ok")
+
+    def _crear_respaldo(self) -> None:
+        marca = datetime.now().strftime("%Y%m%d-%H%M%S")
+        destino = filedialog.asksaveasfilename(
+            parent=self,
+            title="Guardar respaldo",
+            defaultextension=".db",
+            initialdir=str(self.app.config_app.backups_dir),
+            initialfile=f"panaderia-{marca}.db",
+            filetypes=[("Base de datos SQLite", "*.db")],
+        )
+        if not destino:
+            return
+        try:
+            ServicioRespaldo(
+                self.app.db, backups_dir=self.app.config_app.backups_dir
+            ).crear(destino)
+        except (DomainError, OSError) as error:
+            self.app.notificar(f"No se pudo crear el respaldo: {error}", "error")
+            return
+        self.app.notificar("Respaldo creado.", "ok")
+
+    def _restaurar_respaldo(self) -> None:
+        origen = filedialog.askopenfilename(
+            parent=self,
+            title="Seleccionar respaldo",
+            initialdir=str(self.app.config_app.backups_dir),
+            filetypes=[("Base de datos SQLite", "*.db"), ("Todos los archivos", "*.*")],
+        )
+        if not origen:
+            return
+        confirmado = messagebox.askyesno(
+            "Restaurar respaldo",
+            "Se reemplazarán los datos actuales por los del respaldo seleccionado.\n"
+            "Se guardará una copia de seguridad antes de continuar.\n\n"
+            "¿Deseas restaurar el respaldo?",
+            parent=self,
+        )
+        if not confirmado:
+            return
+        try:
+            ServicioRespaldo(
+                self.app.db, backups_dir=self.app.config_app.backups_dir
+            ).restaurar(origen)
+        except (DomainError, OSError) as error:
+            self.app.notificar(f"No se pudo restaurar el respaldo: {error}", "error")
+            return
+        self.app.cerrar_sesion()
+        self.app.notificar("Respaldo restaurado. Inicia sesión nuevamente.", "ok")

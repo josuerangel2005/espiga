@@ -34,6 +34,7 @@ class Config:
     horario: str = ""
     uploads_dir: Path = field(default_factory=lambda: ASSETS_DIR / "img/productos/uploads")
     allow_dev_seed_password: bool = True
+    backups_dir: Path = field(default_factory=lambda: BASE_DIR / "respaldos")
 
     @classmethod
     def from_env(cls, *, testing: bool = False) -> "Config":
