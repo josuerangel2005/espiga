@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import date, datetime
 from tkinter import ttk
 
 from app.domain import DomainError, EstadoVenta
 from app.services import ServicioVentas, formatear_moneda
 
 from ..dialogs import confirmar_accion, pedir_texto
-from ..widgets import Boton, Selector, Tabla, Tarjeta, etiqueta_estado
+from ..widgets import Boton, Campo, Selector, Tabla, Tarjeta, etiqueta_estado
 from .base import Pantalla, encabezado
 
 ESTADOS = {
@@ -16,6 +17,19 @@ ESTADOS = {
     "Completadas": EstadoVenta.COMPLETADA.value,
     "Anuladas": EstadoVenta.ANULADA.value,
 }
+
+
+def _parsear_fecha(valor: str, etiqueta: str) -> date | None:
+    """Parse a local ``dd/mm/aaaa`` date, returning ``None`` when empty."""
+    texto = (valor or "").strip()
+    if not texto:
+        return None
+    try:
+        return datetime.strptime(texto, "%d/%m/%Y").date()
+    except ValueError as error:
+        raise DomainError(
+            f"{etiqueta} no es válida. Usa el formato dd/mm/aaaa."
+        ) from error
 
 
 class VentasScreen(Pantalla):
@@ -35,16 +49,44 @@ class VentasScreen(Pantalla):
         ).pack(side="left")
         acciones = ttk.Frame(cabecera, style="TFrame")
         acciones.pack(side="right")
-        self.estado = Selector(acciones, values=tuple(ESTADOS), width=16)
-        self.estado.set("Todas")
-        self.estado.bind("<<ComboboxSelected>>", lambda _e: self._cargar())
-        self.estado.pack(side="left", padx=(0, 8))
         Boton(
             acciones,
             text="Actualizar",
             style="Accent.TButton",
             command=self._cargar,
         ).pack(side="left")
+
+        filtros = ttk.Frame(self, style="TFrame")
+        filtros.pack(fill="x", pady=(0, 12))
+        estado_marco = ttk.Frame(filtros, style="TFrame")
+        estado_marco.pack(side="left", padx=(0, 8))
+        ttk.Label(
+            estado_marco, text="Estado", style="Muted.TLabel"
+        ).pack(anchor="w", pady=(0, 4))
+        self.estado = Selector(estado_marco, values=tuple(ESTADOS), width=16)
+        self.estado.set("Todas")
+        self.estado.bind("<<ComboboxSelected>>", lambda _e: self._cargar())
+        self.estado.pack(anchor="w")
+        self.desde = Campo(filtros, "Desde (dd/mm/aaaa)", ancho=10)
+        self.desde.pack(side="left", padx=(0, 8))
+        self.hasta = Campo(filtros, "Hasta (dd/mm/aaaa)", ancho=10)
+        self.hasta.pack(side="left", padx=(0, 8))
+        self.texto = Campo(filtros, "Buscar venta o vendedor", ancho=20)
+        self.texto.pack(side="left", padx=(0, 8))
+        Boton(
+            filtros,
+            text="Buscar",
+            style="Accent.TButton",
+            command=self._cargar,
+        ).pack(side="left", padx=(0, 8), pady=(18, 0))
+        Boton(
+            filtros,
+            text="Limpiar filtros",
+            style="Ghost.TButton",
+            command=self._limpiar_filtros,
+        ).pack(side="left", pady=(18, 0))
+        for campo in (self.desde, self.hasta, self.texto):
+            campo.entry.bind("<Return>", lambda _e: self._cargar())
 
         self.tabla = Tabla(
             self,
@@ -74,8 +116,15 @@ class VentasScreen(Pantalla):
 
     def _cargar(self) -> None:
         try:
+            desde = _parsear_fecha(self.desde.get(), "La fecha inicial")
+            hasta = _parsear_fecha(self.hasta.get(), "La fecha final")
             with self.app.db.session() as session:
-                ventas = ServicioVentas(session).listar(estado=ESTADOS[self.estado.get()])
+                ventas = ServicioVentas(session).listar(
+                    estado=ESTADOS[self.estado.get()],
+                    desde=desde,
+                    hasta=hasta,
+                    texto=self.texto.get(),
+                )
         except DomainError as error:
             self.app.notificar(str(error), "error")
             return
@@ -96,6 +145,13 @@ class VentasScreen(Pantalla):
         ]
         self.tabla.cargar(filas)
         self._limpiar_detalle()
+
+    def _limpiar_filtros(self) -> None:
+        self.estado.set("Todas")
+        self.desde.set("")
+        self.hasta.set("")
+        self.texto.set("")
+        self._cargar()
 
     def _limpiar_detalle(self) -> None:
         for hijo in self.contenido.winfo_children():
