@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import tkinter as tk
 from tkinter import ttk
 
 from app.domain import DomainError
 from app.services import ServicioCaja, formatear_moneda
 
 from .. import theme
-from ..widgets import AreaTexto, Boton, Campo, Tabla, Tarjeta
-from .base import Pantalla, encabezado
+from ..surfaces import Superficie
+from ..widgets import AreaTexto, Boton, Campo, Tabla
+from .base import Pantalla, encabezado_acciones
 
 
 def _formatear_fecha(valor) -> str:
@@ -24,15 +26,12 @@ class CierreCajaScreen(Pantalla):
         self._cargar_historial()
 
     def _construir(self) -> None:
-        cabecera = ttk.Frame(self, style="TFrame")
-        cabecera.pack(fill="x", pady=(0, 18))
-        encabezado(
-            cabecera,
+        cabecera, acciones = encabezado_acciones(
+            self,
             "Cierre de caja",
             "Compara el efectivo esperado con el contado y guarda el arqueo.",
         )
-        acciones = ttk.Frame(cabecera, style="TFrame")
-        acciones.pack(side="right")
+        cabecera.pack_configure(pady=(0, 16))
         Boton(
             acciones,
             text="Actualizar",
@@ -42,30 +41,31 @@ class CierreCajaScreen(Pantalla):
 
         cuerpo = ttk.Frame(self, style="TFrame")
         cuerpo.pack(fill="both", expand=True)
-        cuerpo.columnconfigure(0, weight=2, uniform="cierre")
-        cuerpo.columnconfigure(1, weight=3, uniform="cierre")
+        cuerpo.columnconfigure(0, weight=0, minsize=360)
+        cuerpo.columnconfigure(1, weight=1)
         cuerpo.rowconfigure(0, weight=1)
 
         self._construir_formulario(cuerpo)
         self._construir_historial(cuerpo)
 
     def _construir_formulario(self, master) -> None:
-        tarjeta = Tarjeta(master, padding=18)
+        tarjeta = Superficie(master, padding=16, margen=8)
         tarjeta.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
-        tarjeta.columnconfigure(0, weight=1)
+        contenido = tarjeta.cuerpo
+        contenido.columnconfigure(0, weight=1)
 
-        ttk.Label(tarjeta, text="Arqueo del período", style="CardH3.TLabel").grid(
+        ttk.Label(contenido, text="Arqueo del período", style="CardH3.TLabel").grid(
             row=0, column=0, sticky="w"
         )
         ttk.Label(
-            tarjeta,
+            contenido,
             text="El período cubre las ventas completadas desde el último cierre.",
             style="CardMuted.TLabel",
-            wraplength=360,
+            wraplength=320,
             justify="left",
         ).grid(row=1, column=0, sticky="w", pady=(4, 12))
 
-        resumen = ttk.Frame(tarjeta, style="Card.TFrame")
+        resumen = ttk.Frame(contenido, style="Card.TFrame")
         resumen.grid(row=2, column=0, sticky="ew")
         resumen.columnconfigure(1, weight=1)
 
@@ -83,19 +83,26 @@ class CierreCajaScreen(Pantalla):
             valor.grid(row=indice, column=1, sticky="e", pady=2)
             self._resumen[clave] = valor
 
-        ttk.Separator(tarjeta, orient="horizontal").grid(
+        ttk.Separator(contenido, orient="horizontal").grid(
             row=3, column=0, sticky="ew", pady=14
         )
-        esperado = ttk.Frame(tarjeta, style="Card.TFrame")
+        esperado = ttk.Frame(contenido, style="Card.TFrame")
         esperado.grid(row=4, column=0, sticky="ew")
         ttk.Label(esperado, text="Efectivo esperado", style="CardH3.TLabel").pack(
-            side="left"
+            side="left", anchor="s"
         )
-        self.esperado = ttk.Label(esperado, text="—", style="Price.TLabel")
-        self.esperado.pack(side="right")
+        fuentes = theme.fuentes()
+        self.esperado = tk.Label(
+            esperado,
+            text="—",
+            font=fuentes["h2"],
+            fg=theme.ACCENT_DARK,
+            bg=theme.SURFACE,
+        )
+        self.esperado.pack(side="right", anchor="s")
 
         self.fondo = Campo(
-            tarjeta,
+            contenido,
             "Fondo inicial",
             valor="0",
             estilo_fondo="Card.TFrame",
@@ -105,7 +112,7 @@ class CierreCajaScreen(Pantalla):
         self.fondo.entry.bind("<Return>", lambda _e: self._previsualizar())
 
         self.contado = Campo(
-            tarjeta,
+            contenido,
             "Efectivo contado",
             estilo_fondo="Card.TFrame",
             estilo_etiqueta="CardMuted.TLabel",
@@ -113,7 +120,7 @@ class CierreCajaScreen(Pantalla):
         self.contado.grid(row=6, column=0, sticky="ew", pady=(0, 10))
 
         self.notas = AreaTexto(
-            tarjeta,
+            contenido,
             "Notas (opcional)",
             alto=3,
             estilo_fondo="Card.TFrame",
@@ -121,7 +128,7 @@ class CierreCajaScreen(Pantalla):
         )
         self.notas.grid(row=7, column=0, sticky="ew", pady=(0, 14))
 
-        botones = ttk.Frame(tarjeta, style="Card.TFrame")
+        botones = ttk.Frame(contenido, style="Card.TFrame")
         botones.grid(row=8, column=0, sticky="ew")
         Boton(
             botones,
@@ -137,28 +144,28 @@ class CierreCajaScreen(Pantalla):
         ).pack(side="right")
 
     def _construir_historial(self, master) -> None:
-        tarjeta = Tarjeta(master, padding=18)
+        tarjeta = Superficie(master, padding=16, margen=8)
         tarjeta.grid(row=0, column=1, sticky="nsew")
+        contenido = tarjeta.cuerpo
 
-        ttk.Label(tarjeta, text="Cierres recientes", style="CardH3.TLabel").pack(
+        ttk.Label(contenido, text="Cierres recientes", style="CardH3.TLabel").pack(
             anchor="w", pady=(0, 10)
         )
         self.tabla = Tabla(
-            tarjeta,
+            contenido,
             {
-                "fecha": ("Fecha", 130),
-                "vendedor": ("Usuario", 120),
-                "ventas": ("Ventas", 90),
-                "esperado": ("Esperado", 110),
-                "contado": ("Contado", 110),
-                "diferencia": ("Diferencia", 110),
-                "notas": ("Notas", 180),
+                "fecha": ("Fecha", 150),
+                "vendedor": ("Usuario", 112),
+                "ventas": ("Ventas", 68),
+                "esperado": ("Esperado", 100),
+                "contado": ("Contado", 100),
+                "diferencia": ("Diferencia", 98),
+                "notas": ("Notas", 105),
             },
             alto=14,
             texto_vacio="Aún no hay cierres de caja.",
         )
-        self.tabla.pack(fill="both", expand=True)
-        self.tabla.tree.tag_configure("diferencia", foreground=theme.WARN)
+        self.tabla.pack(fill="x", anchor="n")
 
     def _actualizar(self) -> None:
         self._previsualizar()
@@ -198,12 +205,13 @@ class CierreCajaScreen(Pantalla):
                 )
             )
         self.tabla.cargar(filas)
+        # Only negative differences are exceptions; zero and positive stay INK.
         for cierre in cierres:
-            if cierre.diferencia != 0:
-                iid = str(cierre.id)
-                if self.tabla.tree.exists(iid):
-                    etiquetas = tuple(self.tabla.tree.item(iid, "tags"))
-                    self.tabla.tree.item(iid, tags=etiquetas + ("diferencia",))
+            if cierre.diferencia >= 0:
+                continue
+            iid = str(cierre.id)
+            if self.tabla.tree.exists(iid):
+                self.tabla.tree.item(iid, tags=("estado_warn",))
 
     def _cerrar(self) -> None:
         try:
