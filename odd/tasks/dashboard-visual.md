@@ -25,7 +25,7 @@ Out of scope (not requested): other screens, the app shell/navigation, the toast
 
 | ID | Specs | Edit surface | Route | Status | Commit |
 |----|-------|--------------|-------|--------|--------|
-| T1 | S1-S10 | `app/ui/effects.py` (new), `app/ui/surfaces.py` (new), `app/ui/motion.py`, `app/ui/charts.py` (add new classes; keep existing ones), `app/ui/theme.py` (add tokens only), `app/ui/screens/admin_panel.py`, `app/services/reportes.py`, `app/services/panel.py`, `app/services/ventas.py` (only to share `_rango_del_dia`), `app/services/__init__.py`, `tests/test_ui_effects.py` (new), `tests/test_reportes.py` | delegated: opencode (user rule L3) | pending | — |
+| T1 | S1-S10 | `app/ui/effects.py` (new), `app/ui/surfaces.py` (new), `app/ui/motion.py`, `app/ui/charts.py` (add new classes; keep existing ones), `app/ui/theme.py` (add tokens only), `app/ui/screens/admin_panel.py`, `app/services/reportes.py`, `app/services/panel.py`, `app/services/ventas.py` (only to share `_rango_del_dia`), `app/services/__init__.py`, `tests/test_ui_effects.py` (new), `tests/test_reportes.py` | delegated: opencode (user rule L3) | done (RED: missing module / 4 failing → GREEN; suite 97 passed; 2 correction batches after screenshot review) | this commit |
 
 Route evidence: user rule — every implementation goes to opencode. One unit of behavior (the dashboard), single writer.
 Risk: none expected (additive service fields with defaults; existing chart/widget classes kept). Visual result verified by the parent with screenshots (`.scratch/ui/shot.py`).
@@ -36,3 +36,5 @@ Risk: none expected (additive service fields with defaults; existing chart/widge
 - **L2 (2026-12-10, user, verbatim):** "Es que me pidiero usar como base tkinter y forma de programar dos paradigmas OOP y funcional pero no puedo quitar tkinter"
 - **L3 (2026-12-10, user, verbatim):** "bien proceda con eso y reviso el resultado" — then: "recuerde que USTED SOLO ORQUESTA Y PIENSA (CREA LA SPEC), la implementación deléguela a opencode, prosiga"
 - **L4 (parent, baseline screenshot review):** flat cards with a 1px border; KPI values truncated; donut useless (single payment method); plain text lists; aliased canvas bars. These drive S3-S6.
+- **L5:** First implementation: suite 94 passed. Parent screenshot review found B1 card box, B2 halo shadow, B3 KPI sizes, B4 clipped label/jagged line, B5 square pills, B6 clipped lists → correction 1 fixed B1-B4. Recheck at fixed 1280x860 (harness now uses an override-redirect window because Hyprland tiles it): B6 and edge darkening still failing → correction 2 (scrollable dashboard, fill-color RGB with mask alpha). Final recheck PASS; suite 97 passed.
+- **L6:** opencode hung at startup twice (init, never streamed); a retry wrapper relaunches automatically.

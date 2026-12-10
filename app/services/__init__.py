@@ -39,6 +39,7 @@ from .panel import (
 from .reportes import (
     GeneradorReportes,
     ProductoVendido,
+    VentaDia,
     inicio_periodo,
 )
 from .validacion import (
@@ -83,6 +84,7 @@ __all__ = [
     "ServicioVentas",
     "TOP_HEADERS",
     "UsuarioVista",
+    "VentaDia",
     "VentaResumenVista",
     "VentaVista",
     "cierre_a_vista",

@@ -26,6 +26,14 @@ def suavizar(t: float) -> float:
     return 1 - (1 - valor) ** 3
 
 
+def ease_out_expo(t: float) -> float:
+    """Ease-out exponential: fast start, gentle settle (0 -> 0, 1 -> 1)."""
+    valor = max(0.0, min(1.0, t))
+    if valor >= 1.0:
+        return 1.0
+    return 1 - 2 ** (-10 * valor)
+
+
 class Animador:
     """Cancelable value/color tween for a single widget."""
 
@@ -51,6 +59,7 @@ class Animador:
         *,
         duracion: int = 180,
         pasos: int | None = None,
+        curva: Callable[[float], float] = suavizar,
         on_done: Callable[[], None] | None = None,
     ) -> None:
         self.cancelar()
@@ -62,7 +71,7 @@ class Animador:
             if token != self._token:
                 return
             t = indice / total
-            aplicar(desde + (hasta - desde) * suavizar(t))
+            aplicar(desde + (hasta - desde) * curva(t))
             if indice < total:
                 self._after = self.widget.after(intervalo, lambda: paso(indice + 1))
             else:
