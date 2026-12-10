@@ -8,7 +8,8 @@ from app.domain import DomainError
 from app.services import ServicioInventario, ServicioProductos
 from app.services.validacion import entero_no_negativo, entero_positivo
 
-from ..widgets import Boton, Campo, DialogoBase, Selector, Tabla, Tarjeta
+from ..surfaces import Superficie
+from ..widgets import Boton, Campo, DialogoBase, Selector, Tabla
 from .base import Pantalla, encabezado
 
 
@@ -128,6 +129,17 @@ class EntradaMercanciaDialogo(DialogoBase):
         self.destroy()
 
 
+class TablaMovimientos(Tabla):
+    """Movement table that never tints rows.
+
+    Sales are the normal case, so tinting every negative quantity red hides the
+    real exceptions. The sign in the Cantidad column is enough; rows stay INK.
+    """
+
+    def _etiqueta_estado(self, valores) -> str | None:
+        return None
+
+
 class InventarioScreen(Pantalla):
     def __init__(self, master, app, **kwargs) -> None:
         super().__init__(master, app, **kwargs)
@@ -137,12 +149,12 @@ class InventarioScreen(Pantalla):
 
     def _construir(self) -> None:
         cabecera = ttk.Frame(self, style="TFrame")
-        cabecera.pack(fill="x", pady=(0, 18))
+        cabecera.pack(fill="x", pady=(0, 14))
         encabezado(
             cabecera,
             "Inventario",
             "Controla el stock y revisa cada movimiento.",
-        )
+        ).pack(side="left")
         acciones = ttk.Frame(cabecera, style="TFrame")
         acciones.pack(side="right")
         Boton(
@@ -164,39 +176,39 @@ class InventarioScreen(Pantalla):
             command=self._cargar,
         ).pack(side="left")
 
-        tarjeta = Tarjeta(self, padding=18)
+        tarjeta = Superficie(self, padding=16, margen=10)
         tarjeta.pack(fill="x")
         self.tabla = Tabla(
-            tarjeta,
+            tarjeta.cuerpo,
             {
                 "producto": ("Producto", 280),
                 "categoria": ("Categoría", 160),
                 "stock": ("Stock", 90),
                 "estado": ("Estado", 120),
             },
-            alto=9,
+            alto=6,
             texto_vacio="Aún no hay productos.",
         )
         self.tabla.pack(fill="both", expand=True)
         self.tabla.tree.bind("<<TreeviewSelect>>", lambda _e: self._cargar_movimientos())
 
-        movimientos = Tarjeta(self, padding=18)
+        movimientos = Superficie(self, padding=16, margen=10)
         movimientos.pack(fill="both", expand=True, pady=(16, 0))
         ttk.Label(
-            movimientos, text="Movimientos recientes", style="CardH3.TLabel"
+            movimientos.cuerpo, text="Movimientos recientes", style="CardH3.TLabel"
         ).pack(anchor="w", pady=(0, 10))
-        self.tabla_movimientos = Tabla(
-            movimientos,
+        self.tabla_movimientos = TablaMovimientos(
+            movimientos.cuerpo,
             {
-                "fecha": ("Fecha", 140),
-                "producto": ("Producto", 190),
-                "tipo": ("Tipo", 110),
-                "cantidad": ("Cantidad", 90),
-                "stock": ("Stock final", 100),
-                "motivo": ("Motivo", 220),
-                "usuario": ("Usuario", 130),
+                "fecha": ("Fecha", 132),
+                "producto": ("Producto", 180),
+                "tipo": ("Tipo", 96),
+                "cantidad": ("Cantidad", 84),
+                "stock": ("Stock final", 92),
+                "motivo": ("Motivo", 180),
+                "usuario": ("Usuario", 120),
             },
-            alto=7,
+            alto=5,
             texto_vacio="Selecciona un producto para ver sus movimientos.",
         )
         self.tabla_movimientos.pack(fill="both", expand=True)
@@ -218,7 +230,12 @@ class InventarioScreen(Pantalla):
             filas.append(
                 (
                     str(producto.id),
-                    (producto.nombre, producto.categoria, producto.stock, estado),
+                    (
+                        producto.nombre,
+                        producto.categoria.title(),
+                        producto.stock,
+                        estado,
+                    ),
                 )
             )
         self.tabla.cargar(filas)

@@ -7,6 +7,7 @@ from pathlib import Path
 from tkinter import filedialog, ttk
 
 import customtkinter as ctk
+from PIL import ImageTk
 
 from app.domain import DomainError
 from app.services import (
@@ -14,11 +15,37 @@ from app.services import (
     ServicioProductos,
     formatear_moneda,
 )
+from config import ASSETS_DIR
 
-from .. import theme
+from .. import effects, theme
 from ..dialogs import confirmar_accion
-from ..widgets import AreaTexto, Boton, Campo, DialogoBase, Selector, Tabla, Tarjeta
+from ..surfaces import Superficie
+from ..widgets import AreaTexto, Boton, Campo, DialogoBase, Selector, Tabla
 from .base import Pantalla, encabezado
+
+
+class TablaConMiniaturas(Tabla):
+    """Product table with a leading rounded thumbnail per row."""
+
+    TAM = (26, 26)
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.rutas: dict[str, str] = {}
+        self._fotos: dict[str, ImageTk.PhotoImage] = {}
+        self.tree.configure(show="tree headings")
+        self.tree.heading("#0", text="", anchor="center")
+        self.tree.column("#0", width=46, minwidth=46, anchor="center", stretch=False)
+
+    def _pintar(self, filas=None) -> None:
+        super()._pintar(filas)
+        self._fotos.clear()
+        for iid in self.tree.get_children(""):
+            relativa = self.rutas.get(iid, "")
+            fuente = (ASSETS_DIR / relativa) if relativa else None
+            foto = ImageTk.PhotoImage(effects.miniatura(fuente, self.TAM, radio=8))
+            self._fotos[iid] = foto
+            self.tree.item(iid, image=foto)
 
 
 class ProductoDialogo(DialogoBase):
@@ -27,13 +54,13 @@ class ProductoDialogo(DialogoBase):
             master,
             "Editar producto" if producto else "Nuevo producto",
             ancho=620,
-            alto=660,
+            alto=680,
         )
         self.app = app
         self.producto = producto
         self.categorias = categorias
         self.imagen_origen: str | None = None
-        self.archivo = None
+        self._foto_previa = None
 
         self.columnconfigure(0, weight=1)
         cuerpo = self.cuerpo
@@ -96,19 +123,28 @@ class ProductoDialogo(DialogoBase):
 
         imagen = ttk.Frame(cuerpo, style="TFrame")
         imagen.grid(row=7, column=0, sticky="ew")
-        self.ruta_label = ttk.Label(
+        self._lienzo_previo = tk.Canvas(
             imagen,
-            text=self._ruta_actual(),
-            style="Muted.TLabel",
+            width=88,
+            height=88,
+            bg=theme.SURFACE,
+            highlightthickness=0,
+            bd=0,
         )
-        self.ruta_label.pack(side="left")
+        self._lienzo_previo.pack(side="left")
+        info = ttk.Frame(imagen, style="TFrame")
+        info.pack(side="left", fill="x", expand=True, padx=(12, 0))
+        ttk.Label(info, text="Imagen del producto", style="Muted.TLabel").pack(anchor="w")
+        self.ruta_label = ttk.Label(info, text=self._ruta_actual(), style="Muted.TLabel")
+        self.ruta_label.pack(anchor="w", pady=(2, 8))
         Boton(
-            imagen, text="Elegir imagen", style="Ghost.TButton", command=self._elegir
-        ).pack(side="right")
+            info, text="Elegir imagen", style="Ghost.TButton", command=self._elegir
+        ).pack(anchor="w")
 
         self.error = ttk.Label(cuerpo, text="", style="Error.TLabel", wraplength=520)
         self.error.grid(row=8, column=0, sticky="w", pady=(10, 0))
 
+        self._pintar_previo()
         self.boton_secundario("Cancelar", self.destroy)
         self.boton("Guardar", self._guardar)
 
@@ -118,6 +154,21 @@ class ProductoDialogo(DialogoBase):
         if self.producto and self.producto.imagen:
             return Path(self.producto.imagen).name
         return "Sin imagen (se usará el marcador)"
+
+    def _fuente_previa(self):
+        if self.imagen_origen:
+            return self.imagen_origen
+        if self.producto and self.producto.imagen:
+            return ASSETS_DIR / self.producto.imagen
+        return None
+
+    def _pintar_previo(self) -> None:
+        fuente = self._fuente_previa()
+        self._foto_previa = ImageTk.PhotoImage(
+            effects.miniatura(fuente, (88, 88), radio=14)
+        )
+        self._lienzo_previo.delete("all")
+        self._lienzo_previo.create_image(0, 0, anchor="nw", image=self._foto_previa)
 
     def _elegir(self) -> None:
         archivo = filedialog.askopenfilename(
@@ -131,6 +182,7 @@ class ProductoDialogo(DialogoBase):
 
     def _actualizar_etiqueta(self) -> None:
         self.ruta_label.configure(text=self._ruta_actual())
+        self._pintar_previo()
 
     def _guardar(self) -> None:
         self.error.configure(text="")
@@ -195,10 +247,10 @@ class AdminProductosScreen(Pantalla):
             side="left"
         )
 
-        tarjeta = Tarjeta(self, padding=18)
+        tarjeta = Superficie(self, padding=16, margen=10)
         tarjeta.pack(fill="both", expand=True)
-        self.tabla = Tabla(
-            tarjeta,
+        self.tabla = TablaConMiniaturas(
+            tarjeta.cuerpo,
             {
                 "producto": ("Producto", 240),
                 "categoria": ("Categoría", 140),
@@ -206,7 +258,7 @@ class AdminProductosScreen(Pantalla):
                 "stock": ("Stock", 80),
                 "estado": ("Estado", 110),
             },
-            alto=16,
+            alto=14,
             texto_vacio="Aún no hay productos.",
         )
         self.tabla.pack(fill="both", expand=True)
@@ -226,6 +278,9 @@ class AdminProductosScreen(Pantalla):
             self.app.notificar(str(error), "error")
             return
         self.productos = {producto.id: producto for producto in productos}
+        self.tabla.rutas = {
+            str(producto.id): producto.imagen for producto in productos
+        }
         self.tabla.cargar(
             [
                 (
@@ -235,7 +290,7 @@ class AdminProductosScreen(Pantalla):
                         producto.categoria.title(),
                         formatear_moneda(producto.precio),
                         str(producto.stock),
-                        "Activo" if producto.activo else "Oculto",
+                        "Activo" if producto.activo else "Inactivo",
                     ),
                 )
                 for producto in productos
