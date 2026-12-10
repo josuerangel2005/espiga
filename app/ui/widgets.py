@@ -14,7 +14,7 @@ from PIL import Image, ImageTk
 
 from config import ASSETS_DIR
 
-from . import theme
+from . import effects, surfaces, theme
 from .motion import Animador
 
 PLACEHOLDER = ASSETS_DIR / "img/productos/placeholder.svg"
@@ -64,25 +64,82 @@ class Tarjeta(ttk.Frame):
     def __init__(self, master, **kwargs) -> None:
         kwargs.pop("style", None)
         kwargs.setdefault("padding", theme.PAD)
-        self._padding = kwargs["padding"] if isinstance(kwargs["padding"], int) else theme.PAD
+        padding = kwargs["padding"]
+        if isinstance(padding, (int, float)):
+            izquierda = arriba = derecha = abajo = int(padding)
+        else:
+            valores = [int(valor) for valor in padding]
+            if len(valores) == 1:
+                izquierda = arriba = derecha = abajo = valores[0]
+            elif len(valores) == 2:
+                izquierda = derecha = valores[0]
+                arriba = abajo = valores[1]
+            elif len(valores) == 3:
+                izquierda, arriba, derecha = valores
+                abajo = valores[1]
+            else:
+                izquierda, arriba, derecha, abajo = valores[:4]
         super().__init__(master, style="TFrame", **kwargs)
-        self.fondo = ctk.CTkFrame(
-            self,
-            fg_color=theme.SURFACE,
-            bg_color=theme.BG,
-            corner_radius=theme.RADIUS,
-            border_width=1,
-            border_color=theme.BORDER,
-            width=0,
-            height=0,
+        self._lienzo = tk.Canvas(self, bg=theme.BG, highlightthickness=0, bd=0)
+        self._lienzo.place(
+            x=-izquierda,
+            y=-arriba,
+            relwidth=1,
+            relheight=1,
+            width=izquierda + derecha,
+            height=arriba + abajo,
         )
-        self.fondo.place(x=-self._padding, y=-self._padding)
-        self.fondo.lower()
-        self.bind("<Configure>", self._ajustar_fondo, add="+")
+        self._lienzo.tk.call("lower", self._lienzo._w)
+        self._imagen = None
+        self._redibujo = None
+        self._ancho = 0
+        self._alto = 0
+        self.bind("<Configure>", self._programar_fondo, add="+")
+        self.bind("<Destroy>", self._al_cerrar, add="+")
 
-    def _ajustar_fondo(self, event) -> None:
-        if event.width > 1 and event.height > 1:
-            self.fondo.configure(width=event.width, height=event.height)
+    def _al_cerrar(self, event=None) -> None:
+        if event is not None and event.widget is not self:
+            return
+        if self._redibujo is not None:
+            try:
+                self.after_cancel(self._redibujo)
+            except tk.TclError:
+                pass
+            self._redibujo = None
+
+    def _programar_fondo(self, event=None) -> None:
+        if event is not None and event.widget is not self:
+            return
+        ancho = self.winfo_width()
+        alto = self.winfo_height()
+        if ancho <= 1 or alto <= 1:
+            return
+        if ancho == self._ancho and alto == self._alto:
+            return
+        self._ancho = ancho
+        self._alto = alto
+        if self._redibujo is not None:
+            try:
+                self.after_cancel(self._redibujo)
+            except tk.TclError:
+                pass
+        self._redibujo = self.after(40, self._redibujar)
+
+    def _redibujar(self) -> None:
+        self._redibujo = None
+        if not self.winfo_exists() or self._ancho <= 1 or self._alto <= 1:
+            return
+        imagen = effects.superficie_redondeada(
+            self._ancho,
+            self._alto,
+            radio=theme.RADIUS_LG,
+            relleno=theme.SURFACE,
+            sombra=True,
+            margen=8,
+        )
+        self._imagen = ImageTk.PhotoImage(imagen)
+        self._lienzo.delete("all")
+        self._lienzo.create_image(0, 0, image=self._imagen, anchor="nw")
 
 
 class Boton(ctk.CTkButton):
@@ -116,7 +173,7 @@ class Boton(ctk.CTkButton):
             height=42,
         ),
         "Link.TButton": dict(
-            fg_color="transparent",
+            fg_color=theme.SURFACE,
             hover_color=theme.SURFACE_ALT,
             text_color=theme.ACCENT_DARK,
             height=28,
@@ -151,9 +208,11 @@ class Boton(ctk.CTkButton):
         "lg": (46, 12),
     }
 
+    _CON_TWEEN = {"Accent.TButton", "Ghost.TButton", "Danger.TButton", "WhatsApp.TButton"}
+
     def __init__(self, master, *, style: str = "TButton", **kwargs) -> None:
         ajustes = {
-            "corner_radius": 9,
+            "corner_radius": 10,
             "border_width": 0,
             "font": theme.fuentes()["bold"],
         }
@@ -164,7 +223,41 @@ class Boton(ctk.CTkButton):
             ajustes["height"] = alto
             ajustes["font"] = (theme.fuentes()["base"][0], letra, "bold")
         ajustes.update(kwargs)
+        self._base_fg = ajustes.get("fg_color")
+        self._hover_fg = ajustes.get("hover_color")
+        self._con_tween = style in self._CON_TWEEN and self._base_fg and self._hover_fg
+        if self._con_tween:
+            ajustes["hover_color"] = self._base_fg
         super().__init__(master, **ajustes)
+        self._color_actual = self._base_fg
+        self._animador = Animador(self)
+        self.bind("<Destroy>", self._al_cerrar, add="+")
+        if self._con_tween:
+            self.bind("<Enter>", self._entrar, add="+")
+            self.bind("<Leave>", self._salir, add="+")
+
+    def _al_cerrar(self, event=None) -> None:
+        if event is not None and event.widget is not self:
+            return
+        self._animador.cancelar()
+
+    def _entrar(self, _event=None) -> None:
+        self._animar_hover(self._hover_fg)
+
+    def _salir(self, _event=None) -> None:
+        self._animar_hover(self._base_fg)
+
+    def _animar_hover(self, destino) -> None:
+        if destino is None or not self.winfo_exists():
+            return
+        origen = self._color_actual or self._base_fg
+        self._color_actual = destino
+        self._animador.color(
+            lambda color: self.configure(fg_color=color),
+            origen,
+            destino,
+            duracion=theme.TOKENS.motion_fast,
+        )
 
 
 class Selector(ctk.CTkOptionMenu):
@@ -178,8 +271,8 @@ class Selector(ctk.CTkOptionMenu):
             master,
             values=list(values) or [" "],
             width=max(width * 8, 120),
-            height=34,
-            corner_radius=8,
+            height=40,
+            corner_radius=10,
             fg_color=theme.SURFACE,
             button_color=theme.SURFACE_ALT,
             button_hover_color=theme.BORDER,
@@ -225,9 +318,10 @@ class Campo(ctk.CTkFrame):
             self,
             textvariable=self.var,
             show=show,
-            height=36,
-            corner_radius=8,
+            height=40,
+            corner_radius=10,
             fg_color=theme.SURFACE,
+            border_width=1,
             border_color=theme.BORDER,
             text_color=theme.INK,
             font=theme.fuentes()["base"],
@@ -235,6 +329,13 @@ class Campo(ctk.CTkFrame):
         if ancho:
             self.entry.configure(width=max(ancho * 9, 80))
         self.entry.pack(fill="x")
+        self.entry.bind(
+            "<FocusIn>", lambda _evento: self.entry.configure(border_color=theme.ACCENT)
+        )
+        self.entry.bind(
+            "<FocusOut>", lambda _evento: self.entry.configure(border_color=theme.BORDER)
+        )
+        self.error = ttk.Label(self, text="", style="Error.TLabel", wraplength=320)
 
     def get(self) -> str:
         return self.var.get()
@@ -244,6 +345,13 @@ class Campo(ctk.CTkFrame):
 
     def focus(self) -> None:
         self.entry.focus_set()
+
+    def marcar_error(self, mensaje: str = "") -> None:
+        self.error.configure(text=mensaje)
+        if mensaje:
+            self.error.pack(anchor="w", pady=(4, 0))
+        else:
+            self.error.pack_forget()
 
 
 class ScrollableFrame(ttk.Frame):
@@ -312,7 +420,7 @@ class AreaTexto(ttk.Frame):
             self,
             height=max(alto * 26, 70),
             wrap="word",
-            corner_radius=8,
+            corner_radius=10,
             border_width=1,
             border_color=theme.BORDER,
             fg_color=theme.SURFACE,
@@ -320,6 +428,12 @@ class AreaTexto(ttk.Frame):
             font=theme.fuentes()["base"],
         )
         self.texto.pack(fill="both", expand=True)
+        self.texto.bind(
+            "<FocusIn>", lambda _e: self.texto.configure(border_color=theme.ACCENT)
+        )
+        self.texto.bind(
+            "<FocusOut>", lambda _e: self.texto.configure(border_color=theme.BORDER)
+        )
 
     def get(self) -> str:
         return self.texto.get("1.0", "end").strip()
@@ -344,9 +458,8 @@ class Tabla(ctk.CTkFrame):
         super().__init__(
             master,
             fg_color=theme.SURFACE,
-            corner_radius=theme.RADIUS,
-            border_width=1,
-            border_color=theme.BORDER,
+            corner_radius=0,
+            border_width=0,
             width=0,
             height=0,
         )
@@ -362,8 +475,16 @@ class Tabla(ctk.CTkFrame):
         )
         for key in keys:
             titulo, ancho = columnas[key]
-            self.tree.heading(key, text=titulo, anchor="w", command=lambda k=key: self._ordenar(k))
-            self.tree.column(key, width=ancho, anchor="w", stretch=True)
+            if titulo.strip().casefold() == "fecha":
+                ancho = max(ancho, 150)
+            alineacion = "e" if self._es_numerica(titulo) else "w"
+            self.tree.heading(
+                key,
+                text=titulo,
+                anchor="w",
+                command=lambda k=key: self._ordenar(k),
+            )
+            self.tree.column(key, width=ancho, anchor=alineacion, stretch=True)
         barra = ctk.CTkScrollbar(
             self,
             orientation="vertical",
@@ -391,9 +512,10 @@ class Tabla(ctk.CTkFrame):
         self.tree.grid(row=0, column=0, sticky="nsew", padx=(8, 0), pady=(8, 0))
         barra.grid(row=0, column=1, sticky="ns", padx=(4, 4), pady=(8, 0))
         barra_h.grid(row=1, column=0, sticky="ew", padx=(8, 0), pady=(4, 4))
-        self.tree.tag_configure("par", background=theme.SURFACE)
-        self.tree.tag_configure("impar", background="#FAF5EE")
         self.tree.tag_configure("hover", background=theme.SURFACE_ALT)
+        self.tree.tag_configure("estado_ok", foreground=theme.OK)
+        self.tree.tag_configure("estado_warn", foreground=theme.WARN)
+        self.tree.tag_configure("estado_amber", foreground="#8A5A00")
         self.tree.bind("<Motion>", self._mover)
         self.tree.bind("<Leave>", lambda _e: self._resaltar(None))
 
@@ -405,7 +527,44 @@ class Tabla(ctk.CTkFrame):
             font=theme.fuentes()["base"],
         )
 
-    def _sincronizar_horizontal(self, primero: str, ultimo: str) -> None:
+    _NUMERICAS = {
+        "precio",
+        "stock",
+        "cantidad",
+        "cant.",
+        "subtotal",
+        "total",
+        "ventas",
+        "esperado",
+        "contado",
+        "diferencia",
+        "productos",
+        "stock final",
+        "monto",
+    }
+    _OK = {"COMPLETADA", "ACTIVO", "DISPONIBLE", "LISTO", "ENTREGADO", "COMPLETA", "OK"}
+    _WARN = {"ANULADA", "INACTIVO", "AGOTADO", "CANCELADO", "VENCIDO"}
+    _AMBER = {"PENDIENTE", "EN PREPARACION", "BAJO", "STOCK BAJO"}
+
+    @classmethod
+    def _es_numerica(cls, titulo: str) -> bool:
+        return titulo.strip().casefold() in cls._NUMERICAS
+
+    @classmethod
+    def _etiqueta_estado(cls, valores: Iterable) -> str | None:
+        for valor in valores:
+            texto = str(valor).strip().upper().replace("_", " ")
+            if texto in cls._OK:
+                return "estado_ok"
+            if texto in cls._WARN:
+                return "estado_warn"
+            if texto in cls._AMBER:
+                return "estado_amber"
+        return None
+
+    def _sincronizar_horizontal(self, primero=None, ultimo=None) -> None:
+        if primero is None or ultimo is None:
+            primero, ultimo = self.tree.xview()
         self._barra_h.set(primero, ultimo)
         if float(primero) > 0.0 or float(ultimo) < 1.0:
             if not self._barra_h.winfo_manager():
@@ -449,10 +608,10 @@ class Tabla(ctk.CTkFrame):
         self.tree.delete(*self.tree.get_children())
         self._fila_hover = None
         visibles = list(self._filas if filas is None else filas)
-        for indice, (iid, valores) in enumerate(visibles):
-            self.tree.insert(
-                "", "end", iid=iid, values=valores, tags=("par" if indice % 2 == 0 else "impar",)
-            )
+        for iid, valores in visibles:
+            etiqueta = self._etiqueta_estado(valores)
+            tags = (etiqueta,) if etiqueta else ()
+            self.tree.insert("", "end", iid=iid, values=valores, tags=tags)
         if visibles:
             self._vacio.place_forget()
         else:
@@ -614,7 +773,7 @@ def theme_fmt(precio) -> str:
     return formatear_moneda(precio)
 
 
-def etiqueta_estado(master, estado: str) -> ctk.CTkLabel:
+def etiqueta_estado(master, estado: str) -> surfaces.Pildora:
     colores = {
         "COMPLETADA": ("#E4F5E6", "#22662A"),
         "ANULADA": ("#FBE3E3", theme.WARN),
@@ -625,71 +784,162 @@ def etiqueta_estado(master, estado: str) -> ctk.CTkLabel:
         "CANCELADO": ("#FBE3E3", theme.WARN),
     }
     fondo, texto = colores.get(estado, (theme.SURFACE_ALT, theme.MUTED))
-    return ctk.CTkLabel(
+    return surfaces.Pildora(
         master,
-        text=estado.replace("_", " ").title(),
-        fg_color=fondo,
-        text_color=texto,
-        corner_radius=99,
-        height=24,
-        width=0,
-        font=theme.fuentes()["small"],
+        estado.replace("_", " ").title(),
+        fondo=fondo,
+        color=texto,
+        bg=theme.SURFACE,
     )
 
 
 class DialogoBase(ctk.CTkToplevel):
-    """Modal window with a body and a right-aligned button footer."""
+    """Modal window with a rounded white body and a right-aligned footer."""
 
     def __init__(self, master, titulo: str, *, ancho: int = 560, alto: int = 560) -> None:
         super().__init__(master, fg_color=theme.BG)
         self.title(titulo)
         self.resizable(False, True)
         self.geometry(f"{ancho}x{alto}")
-        self.cuerpo = ttk.Frame(self, padding=24, style="TFrame")
-        self.cuerpo.pack(fill="both", expand=True)
-        self.pie = ttk.Frame(self, padding=(24, 0, 24, 20), style="TFrame")
-        self.pie.pack(fill="x")
+        self._lienzo = tk.Canvas(self, bg=theme.BG, highlightthickness=0, bd=0)
+        self._lienzo.place(x=0, y=0, relwidth=1, relheight=1)
+        self._lienzo.tk.call("lower", self._lienzo._w)
+        self._imagen = None
+        self._redibujo = None
+        self.bind("<Configure>", self._programar_fondo, add="+")
+        self.bind("<Destroy>", self._al_cerrar, add="+")
+
+        cabecera = ttk.Frame(self, padding=(26, 20, 26, 0), style="Card.TFrame")
+        cabecera.pack(fill="x", padx=12, pady=(12, 0))
+        ttk.Label(cabecera, text=titulo, style="CardH3.TLabel").pack(anchor="w")
+
+        self.cuerpo = ttk.Frame(self, padding=(26, 14, 26, 0), style="Card.TFrame")
+        self.cuerpo.pack(fill="both", expand=True, padx=12)
+        self.pie = ttk.Frame(self, padding=(26, 14, 26, 22), style="Card.TFrame")
+        self.pie.pack(fill="x", padx=12, pady=(0, 12))
         self.protocol("WM_DELETE_WINDOW", self.destroy)
         self.after(10, self._preparar)
         self.after(30, self._centrar)
+        self.after(0, self._harmonizar_estilos)
+
+    def _programar_fondo(self, event=None) -> None:
+        if event is not None and event.widget is not self:
+            return
+        if self._redibujo is not None:
+            try:
+                self.after_cancel(self._redibujo)
+            except tk.TclError:
+                pass
+        self._redibujo = self.after(50, self._redibujar_fondo)
+
+    def _redibujar_fondo(self) -> None:
+        self._redibujo = None
+        if not self.winfo_exists():
+            return
+        self.update_idletasks()
+        ancho, alto = self.winfo_width(), self.winfo_height()
+        if ancho <= 1 or alto <= 1:
+            return
+        imagen = effects.superficie_redondeada(
+            ancho,
+            alto,
+            radio=theme.RADIUS_LG,
+            relleno=theme.SURFACE,
+            sombra=True,
+            margen=12,
+        )
+        self._imagen = ImageTk.PhotoImage(imagen)
+        self._lienzo.delete("all")
+        self._lienzo.create_image(0, 0, image=self._imagen, anchor="nw")
+
+    def _al_cerrar(self, event=None) -> None:
+        if event is not None and event.widget is not self:
+            return
+        if self._redibujo is not None:
+            try:
+                self.after_cancel(self._redibujo)
+            except tk.TclError:
+                pass
+            self._redibujo = None
 
     def _preparar(self) -> None:
-        self.transient(self.master.winfo_toplevel())
+        if not self.winfo_exists():
+            return
+        padre = self.master.winfo_toplevel()
+        if not padre.winfo_exists():
+            return
         try:
+            self.transient(padre)
             self.grab_set()
         except tk.TclError:
             self.after(50, self._preparar)
 
     def _centrar(self) -> None:
+        if not self.winfo_exists():
+            return
         self.update_idletasks()
+        ancho = max(self.winfo_width(), self.winfo_reqwidth())
+        alto = max(self.winfo_height(), self.winfo_reqheight())
+        if (ancho, alto) != (self.winfo_width(), self.winfo_height()):
+            self.geometry(f"{ancho}x{alto}")
+            self.update_idletasks()
         padre = self.master.winfo_toplevel()
-        x = padre.winfo_rootx() + (padre.winfo_width() - self.winfo_width()) // 2
-        y = padre.winfo_rooty() + (padre.winfo_height() - self.winfo_height()) // 2
+        x = padre.winfo_rootx() + (padre.winfo_width() - ancho) // 2
+        y = padre.winfo_rooty() + (padre.winfo_height() - alto) // 2
         self.geometry(f"+{max(x, 0)}+{max(y, 0)}")
+
+    _MAPA_ESTILOS_DIALOGO = {
+        "H1.TLabel": "CardH3.TLabel",
+        "H3.TLabel": "CardH3.TLabel",
+        "Muted.TLabel": "CardMuted.TLabel",
+    }
+
+    def _harmonizar_estilos(self) -> None:
+        if not self.winfo_exists():
+            return
+        self._recorrer_estilos(self.cuerpo)
+
+    def _recorrer_estilos(self, padre) -> None:
+        for hijo in padre.winfo_children():
+            if isinstance(hijo, Campo):
+                hijo.configure(fg_color=theme.SURFACE)
+            elif isinstance(hijo, ttk.Frame):
+                if str(hijo.cget("style")) == "TFrame":
+                    hijo.configure(style="Card.TFrame")
+            elif isinstance(hijo, ttk.Label):
+                estilo = str(hijo.cget("style"))
+                if estilo == "Error.TLabel":
+                    hijo.configure(style="CardMuted.TLabel", foreground=theme.WARN)
+                else:
+                    nuevo = self._MAPA_ESTILOS_DIALOGO.get(estilo)
+                    if nuevo:
+                        hijo.configure(style=nuevo)
+            self._recorrer_estilos(hijo)
 
     def boton(self, texto: str, comando, *, estilo: str = "Accent.TButton") -> Boton:
         boton = Boton(self.pie, text=texto, style=estilo, command=comando)
-        boton.pack(side="right", padx=(8, 0))
+        secundario = getattr(self, "_boton_secundario", None)
+        if secundario is not None and secundario.winfo_exists():
+            boton.pack(side="right", padx=(8, 0), before=secundario)
+        else:
+            boton.pack(side="right", padx=(8, 0))
+        self._boton_primario = boton
         return boton
 
     def boton_secundario(self, texto: str, comando) -> Boton:
         boton = Boton(self.pie, text=texto, style="Ghost.TButton", command=comando)
-        boton.pack(side="right", padx=(8, 0))
+        primario = getattr(self, "_boton_primario", None)
+        if primario is not None and primario.winfo_exists():
+            boton.pack(side="right", padx=(8, 0), before=primario)
+        else:
+            boton.pack(side="right", padx=(8, 0))
+        self._boton_secundario = boton
         return boton
 
 
-class Badge(ctk.CTkLabel):
+class Badge(surfaces.Pildora):
     def __init__(self, master, texto: str, *, fondo: str = theme.ACCENT_SOFT, color: str = theme.ACCENT_DARK) -> None:
-        super().__init__(
-            master,
-            text=texto,
-            fg_color=fondo,
-            text_color=color,
-            corner_radius=99,
-            height=24,
-            width=0,
-            font=theme.fuentes()["small"],
-        )
+        super().__init__(master, texto, fondo=fondo, color=color, bg=theme.SURFACE)
 
 
 class Tooltip:
@@ -874,7 +1124,21 @@ class EmptyState(ttk.Frame):
     ) -> None:
         super().__init__(master, style="TFrame")
         if icono:
-            ttk.Label(self, text=icono, style="H1.TLabel").pack(anchor="center", pady=(0, 8))
+            circulo = ctk.CTkFrame(
+                self,
+                width=64,
+                height=64,
+                corner_radius=32,
+                fg_color=theme.ACCENT_SOFT,
+            )
+            circulo.pack(anchor="center", pady=(0, 12))
+            circulo.pack_propagate(False)
+            ctk.CTkLabel(
+                circulo,
+                text=icono,
+                text_color=theme.ACCENT_DARK,
+                font=(theme.fuentes()["h2"][0], 22, "bold"),
+            ).pack(expand=True)
         ttk.Label(self, text=titulo, style="H3.TLabel").pack(anchor="center")
         if mensaje:
             ttk.Label(

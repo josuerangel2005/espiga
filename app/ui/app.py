@@ -10,7 +10,9 @@ import customtkinter as ctk
 from app.infrastructure.database import Database
 from config import Config
 
-from . import theme
+from PIL import ImageTk
+
+from . import effects, theme
 from .motion import Animador
 from .widgets import Boton, ImagenCache
 
@@ -67,29 +69,58 @@ class App(tk.Tk):
         self.cuenta = ttk.Frame(superior, style="Header.TFrame")
         self.cuenta.pack(side="right")
 
-        self.nav = ttk.Frame(barra, style="Header.TFrame", padding=(24, 0, 24, 8))
+        self.nav = ttk.Frame(barra, style="Header.TFrame", padding=(20, 0, 20, 6))
         self.nav.pack(fill="x")
 
-        ttk.Separator(self, orient="horizontal").pack(fill="x")
+        self._sombra = tk.Canvas(self, height=8, bg=theme.BG, highlightthickness=0, bd=0)
+        self._sombra.pack(fill="x")
+        self._sombra_img = None
+        self._sombra.bind("<Configure>", self._pintar_sombra)
+
         self.contenido = ttk.Frame(self, style="TFrame")
         self.contenido.pack(fill="both", expand=True)
 
-        self.pie = ttk.Frame(self, style="Footer.TFrame", padding=(24, 12))
+        self.pie = ttk.Frame(self, style="Footer.TFrame", padding=(24, 8))
         self.pie.pack(fill="x", side="bottom")
         self._construir_pie()
 
-        self.toast = ctk.CTkLabel(
+        self.toast = ctk.CTkFrame(
             self,
-            text="",
-            fg_color=theme.INK,
-            text_color=theme.SURFACE,
-            corner_radius=10,
-            height=40,
-            width=0,
-            font=self.fuentes["bold"],
+            fg_color=theme.SURFACE,
+            corner_radius=14,
+            border_width=1,
+            border_color=theme.BORDER,
         )
+        self.toast_punto = ctk.CTkFrame(
+            self.toast,
+            width=10,
+            height=10,
+            corner_radius=5,
+            fg_color=theme.OK,
+        )
+        self.toast_punto.pack(side="left", padx=(14, 0))
+        self.toast_punto.pack_propagate(False)
+        self.toast_texto = ctk.CTkLabel(
+            self.toast,
+            text="",
+            text_color=theme.INK,
+            font=self.fuentes["bold"],
+            anchor="w",
+            justify="left",
+        )
+        self.toast_texto.pack(side="left", padx=(10, 18), pady=12)
         self._toast_animador = Animador(self.toast)
+        self._nav_anim = Animador(self)
         self._refrescar_navegacion()
+
+    def _pintar_sombra(self, _event=None) -> None:
+        ancho = self._sombra.winfo_width()
+        if ancho <= 1:
+            return
+        imagen = effects.degradado(ancho, 8, "#E9DFD2", theme.BG)
+        self._sombra_img = ImageTk.PhotoImage(imagen)
+        self._sombra.delete("all")
+        self._sombra.create_image(0, 0, image=self._sombra_img, anchor="nw")
 
     def _construir_marca(self, master) -> None:
         marca = tk.Frame(master, bg=theme.SURFACE)
@@ -175,31 +206,87 @@ class App(tk.Tk):
             self._enlace_nav(texto, destino)
 
         nombre = (self.sesion.usuario.nombre if self.sesion.usuario else "").split()
-        saludo = f"Hola, {nombre[0]}" if nombre else "Sesión activa"
+        saludo = nombre[0] if nombre else "Sesión activa"
+        inicial = (saludo[:1] or "E").upper()
+
+        avatar = tk.Canvas(
+            self.cuenta,
+            width=34,
+            height=34,
+            bg=theme.SURFACE,
+            highlightthickness=0,
+            bd=0,
+        )
+        avatar.create_oval(1, 1, 33, 33, fill=theme.ACCENT_SOFT, outline="")
+        avatar.create_text(
+            17,
+            17,
+            text=inicial,
+            fill=theme.ACCENT_DARK,
+            font=(self.fuentes["base"][0], 13, "bold"),
+        )
+        avatar.pack(side="left", padx=(0, 8))
+
         ttk.Label(self.cuenta, text=saludo, style="Muted.TLabel").pack(
-            side="left", padx=(0, 12)
+            side="left", padx=(0, 10)
         )
         Boton(
             self.cuenta,
             text="Mi cuenta",
-            style="Ghost.TButton",
+            style="Link.TButton",
             command=lambda: self.mostrar("perfil"),
-        ).pack(side="left", padx=(0, 8))
+        ).pack(side="left", padx=(0, 2))
         Boton(
             self.cuenta,
             text="Salir",
-            style="Ghost.TButton",
+            style="Link.TButton",
             command=self.cerrar_sesion,
         ).pack(side="left")
 
     def _enlace_nav(self, texto: str, destino: str) -> None:
         activo = self._pantalla_actual == destino
-        Boton(
-            self.nav,
+        marco = tk.Frame(self.nav, bg=theme.SURFACE, cursor="hand2")
+        marco.pack(side="left", padx=(0, 1))
+        etiqueta = tk.Label(
+            marco,
             text=texto,
-            style="NavActive.TButton" if activo else "Nav.TButton",
-            command=lambda: self.mostrar(destino),
-        ).pack(side="left", padx=(0, 4))
+            bg=theme.SURFACE,
+            fg=theme.ACCENT_DARK if activo else theme.MUTED,
+            font=(self.fuentes["base"][0], 11, "bold" if activo else "normal"),
+            padx=9,
+            pady=6,
+            cursor="hand2",
+        )
+        etiqueta.pack()
+        subrayado = tk.Frame(marco, bg=theme.ACCENT, height=2)
+        subrayado.place(relx=0.0, rely=1.0, anchor="sw", relwidth=0.0)
+
+        def paso(valor: float) -> None:
+            if subrayado.winfo_exists():
+                subrayado.place_configure(relwidth=valor)
+
+        if activo:
+            self._nav_anim.cancelar()
+            self._nav_anim.valor(
+                paso,
+                0.0,
+                1.0,
+                duracion=theme.TOKENS.motion_base,
+            )
+
+        def entrar(_event=None) -> None:
+            if self._pantalla_actual != destino:
+                etiqueta.configure(bg=theme.SURFACE_ALT)
+                marco.configure(bg=theme.SURFACE_ALT)
+
+        def salir(_event=None) -> None:
+            etiqueta.configure(bg=theme.SURFACE)
+            marco.configure(bg=theme.SURFACE)
+
+        for widget in (marco, etiqueta):
+            widget.bind("<Button-1>", lambda _event, d=destino: self.mostrar(d))
+            widget.bind("<Enter>", entrar)
+            widget.bind("<Leave>", salir)
 
     def mostrar(self, nombre: str, **kwargs) -> None:
         if not self.sesion.autenticado and nombre != "login":
@@ -262,7 +349,7 @@ class App(tk.Tk):
         colores = {
             "error": theme.WARN,
             "ok": theme.OK,
-            "info": theme.INK,
+            "info": theme.ACCENT,
         }
         self._toast_animador.cancelar()
         if self._toast_after is not None:
@@ -270,13 +357,14 @@ class App(tk.Tk):
                 self.after_cancel(self._toast_after)
             except tk.TclError:
                 pass
-        self.toast.configure(text=mensaje, fg_color=colores.get(tipo, theme.INK))
-        self.toast.place(relx=0.5, rely=0.98, anchor="s")
+        self.toast_texto.configure(text=mensaje)
+        self.toast_punto.configure(fg_color=colores.get(tipo, theme.ACCENT))
+        self.toast.place(relx=1.0, x=-24, y=-80, anchor="ne")
         self.toast.lift()
         self._toast_animador.valor(
-            lambda valor: self.toast.place_configure(rely=valor),
-            0.98,
-            0.94,
+            lambda valor: self.toast.place_configure(y=valor),
+            -80,
+            18,
             duracion=theme.TOKENS.motion_base,
         )
         self._toast_after = self.after(4200, self._ocultar_toast)
@@ -284,9 +372,9 @@ class App(tk.Tk):
     def _ocultar_toast(self) -> None:
         self._toast_after = None
         self._toast_animador.valor(
-            lambda valor: self.toast.place_configure(rely=valor),
-            0.94,
-            0.98,
+            lambda valor: self.toast.place_configure(y=valor),
+            18,
+            -80,
             duracion=theme.TOKENS.motion_fast,
             on_done=self.toast.place_forget,
         )
