@@ -27,6 +27,23 @@ La primera ejecución crea `panaderia.db` y siembra categorías, productos y un 
 
 Define `ADMIN_PASSWORD` antes de sembrar para usar otra contraseña. El valor por defecto solo se aplica cuando `ALLOW_DEV_SEED_PASSWORD=1`.
 
+## Datos de demostración
+
+Para explorar la aplicación con información realista (catálogo ampliado, 90 días de ventas, movimientos de inventario y cierres de caja) usa el modo demo:
+
+```bash
+python seed.py --demo
+```
+
+El modo demo siembra primero el catálogo base y luego agrega la historia. Se recomienda ejecutarlo sobre una base nueva o sobre un respaldo, porque escribe muchas ventas y cierres de caja. Es idempotente: si ya existen ventas, no vuelve a crear nada.
+
+```bash
+# Base de datos nueva solo para la demo
+DATABASE_URL=sqlite:///demo.db python seed.py --demo
+```
+
+Los productos usan fotografías reales de Wikimedia Commons. Las atribuciones y licencias están en [`assets/img/productos/CREDITS.md`](assets/img/productos/CREDITS.md).
+
 ## Funcionalidades
 
 ### Panel

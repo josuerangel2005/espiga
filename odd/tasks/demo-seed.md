@@ -28,7 +28,7 @@ Common rules: follow `PROYECTO_PANADERIA.md` and the existing layering. Reuse th
 
 | ID | Specs | Edit surface | Route | Status | Commit |
 |----|-------|--------------|-------|--------|--------|
-| T1 | S1-S5 | `seed.py`, `assets/img/productos/*.webp` (new), `assets/img/productos/CREDITS.md` (new), `tests/test_seed_demo.py` (new), `README.md` | delegated: opencode (user rule L2) | pending | — |
+| T1 | S1-S5 | `seed.py`, `assets/img/productos/*.webp` (new), `assets/img/productos/CREDITS.md` (new), `tests/test_seed_demo.py` (new), `README.md` | delegated: opencode (user rule L2) | done (RED→GREEN 9 new tests; suite 83 passed; 1 correction batch: 4 photos replaced after visual review) | this commit |
 
 Route evidence: user rule — every implementation goes to opencode. One unit of behavior, single writer.
 Risk: none expected (new data only, no existing-record mutation, tests cover it).
@@ -38,3 +38,5 @@ Risk: none expected (new data only, no existing-record mutation, tests cover it)
 - **L1 (2026-12-10, user, verbatim):** "Por favor puede crear un seed con imágenes reales para alimentar todo y en especial el dashboard"
 - **L2 (2026-12-10, user, verbatim):** "USTED SOLO ORQUESTA Y PIENSA (CREA LA SPEC), la implementación deléguela a opencode"
 - **L3:** Decisions (parent): demo data behind `--demo` so the base seed contract and its tests stay intact; photos vendored from Wikimedia Commons with credits instead of downloading at seed time (offline, reproducible, licensed); only `EFECTIVO` exists in `MetodoPago`, so no other payment methods are faked.
+- **L4:** First opencode run stopped (sandbox denied `/tmp`); relaunched with git-excluded scratch `.scratch/demo-seed/`. Result: 20 credited photos, `--demo` creates 20 products, ~2000 sales, 89 closings; second run skips. Suite 83 passed (`PYTHONPATH=.` required; pre-existing).
+- **L5:** Parent visual review rejected 4 photos (jugo-naranja, chocolate-caliente, alfajor, galleta-avena); one correction batch replaced them; recheck PASS. Known deviation accepted: the 3 low-stock products end at 0. Observation (not fixed, out of scope): dashboard "ventas del día" appears to use a UTC day boundary in `GeneradorReportes`.
