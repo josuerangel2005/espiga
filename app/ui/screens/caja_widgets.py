@@ -41,14 +41,14 @@ def _ruta_imagen(imagen: str):
     return ruta
 
 
-def _estado_stock(producto) -> tuple[str, str, str]:
-    """(texto, fondo, color) for the product stock pill."""
+def _estado_stock(producto) -> tuple[str, str, str] | None:
+    """Pill data only for exceptions; healthy stock shows no pill."""
 
     if producto.stock <= 0:
         return "Agotado", _ROJO_FONDO, theme.WARN
     if producto.stock < 5:
         return f"{producto.stock} u.", _AMBAR_FONDO, _AMBAR_TEXTO
-    return "Disponible", _VERDE_FONDO, _VERDE_TEXTO
+    return None
 
 
 class TarjetaCaja(Superficie):
@@ -105,11 +105,14 @@ class TarjetaCaja(Superficie):
         )
         self._precio.grid(row=2, column=0, sticky="w")
 
-        texto, fondo, color = _estado_stock(producto)
-        self._pildora = Pildora(
-            cuerpo, texto, fondo=fondo, color=color, bg=theme.SURFACE, alto=22
-        )
-        self._pildora.grid(row=2, column=1, sticky="e")
+        estado = _estado_stock(producto)
+        self._pildora = None
+        if estado is not None:
+            texto, fondo, color = estado
+            self._pildora = Pildora(
+                cuerpo, texto, fondo=fondo, color=color, bg=theme.SURFACE, alto=22
+            )
+            self._pildora.grid(row=2, column=1, sticky="e")
 
         if not self._disponible:
             self._nombre.configure(foreground=theme.MUTED)
@@ -118,14 +121,16 @@ class TarjetaCaja(Superficie):
         self.configure(cursor="hand2" if self._disponible else "")
         self._lienzo_foto.configure(cursor="hand2" if self._disponible else "")
 
-        for widget in (
+        interactivos = [
             self,
             cuerpo,
             self._lienzo_foto,
             self._nombre,
             self._precio,
-            self._pildora,
-        ):
+        ]
+        if self._pildora is not None:
+            interactivos.append(self._pildora)
+        for widget in interactivos:
             self._conectar(widget)
 
         self.bind("<Configure>", self._al_configurar, add="+")

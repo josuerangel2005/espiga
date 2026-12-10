@@ -227,9 +227,13 @@ class App(tk.Tk):
         )
         avatar.pack(side="left", padx=(0, 8))
 
-        ttk.Label(self.cuenta, text=saludo, style="Muted.TLabel").pack(
-            side="left", padx=(0, 10)
-        )
+        tk.Label(
+            self.cuenta,
+            text=saludo,
+            bg=theme.SURFACE,
+            fg=theme.MUTED,
+            font=self.fuentes["small"],
+        ).pack(side="left", padx=(0, 10))
         Boton(
             self.cuenta,
             text="Mi cuenta",
@@ -259,13 +263,17 @@ class App(tk.Tk):
         )
         etiqueta.pack()
         subrayado = tk.Frame(marco, bg=theme.ACCENT, height=2)
-        subrayado.place(relx=0.0, rely=1.0, anchor="sw", relwidth=0.0)
 
         def paso(valor: float) -> None:
-            if subrayado.winfo_exists():
+            if not subrayado.winfo_exists():
+                return
+            if not subrayado.winfo_manager():
+                subrayado.place(relx=0.0, rely=1.0, anchor="sw", relwidth=valor)
+            else:
                 subrayado.place_configure(relwidth=valor)
 
         if activo:
+            subrayado.place(relx=0.0, rely=1.0, anchor="sw", relwidth=0.0)
             self._nav_anim.cancelar()
             self._nav_anim.valor(
                 paso,

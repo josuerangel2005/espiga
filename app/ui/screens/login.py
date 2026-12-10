@@ -75,6 +75,7 @@ class LoginScreen(Pantalla):
 
         self.error = ttk.Label(cuerpo, text="", style="Error.TLabel", wraplength=340)
         self.error.grid(row=4, column=0, sticky="w", pady=(10, 0))
+        self.error.grid_remove()
 
         Boton(
             cuerpo,
@@ -245,6 +246,7 @@ class LoginScreen(Pantalla):
 
     def _enviar(self) -> None:
         self.error.configure(text="")
+        self.error.grid_remove()
         try:
             with self.app.db.session() as session:
                 usuario = ServicioAutenticacion(session).autenticar(
@@ -252,5 +254,6 @@ class LoginScreen(Pantalla):
                 )
         except DomainError as error:
             self.error.configure(text=str(error))
+            self.error.grid()
             return
         self.app.iniciar_sesion(usuario)

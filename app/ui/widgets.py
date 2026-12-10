@@ -174,6 +174,7 @@ class Boton(ctk.CTkButton):
         ),
         "Link.TButton": dict(
             fg_color=theme.SURFACE,
+            bg_color=theme.SURFACE,
             hover_color=theme.SURFACE_ALT,
             text_color=theme.ACCENT_DARK,
             height=28,
@@ -242,6 +243,8 @@ class Boton(ctk.CTkButton):
         self._animador.cancelar()
 
     def _entrar(self, _event=None) -> None:
+        if str(self.cget("state")) == "disabled":
+            return
         self._animar_hover(self._hover_fg)
 
     def _salir(self, _event=None) -> None:
@@ -311,7 +314,8 @@ class Campo(ctk.CTkFrame):
         estilo_etiqueta: str = "Muted.TLabel",
         estilo_fondo: str = "TFrame",
     ) -> None:
-        super().__init__(master, fg_color=_color_fondo(estilo_fondo))
+        fondo = _color_fondo(estilo_fondo)
+        super().__init__(master, fg_color=fondo, bg_color=fondo)
         ttk.Label(self, text=etiqueta, style=estilo_etiqueta).pack(anchor="w", pady=(0, 4))
         self.var = tk.StringVar(value=valor)
         self.entry = ctk.CTkEntry(
@@ -321,6 +325,7 @@ class Campo(ctk.CTkFrame):
             height=40,
             corner_radius=10,
             fg_color=theme.SURFACE,
+            bg_color=fondo,
             border_width=1,
             border_color=theme.BORDER,
             text_color=theme.INK,
@@ -514,7 +519,8 @@ class Tabla(ctk.CTkFrame):
         self.columnconfigure(0, weight=1)
         self.tree.grid(row=0, column=0, sticky="nsew", padx=(8, 0), pady=(8, 0))
         barra.grid(row=0, column=1, sticky="ns", padx=(4, 4), pady=(8, 0))
-        barra_h.grid(row=1, column=0, sticky="ew", padx=(8, 0), pady=(4, 4))
+        # The horizontal bar stays unmapped until content really overflows, so
+        # it never covers rows and its row does not steal height from the table.
         self.tree.tag_configure("hover", background=theme.SURFACE_ALT)
         self.tree.tag_configure("estado_ok", foreground=theme.OK)
         self.tree.tag_configure("estado_warn", foreground=theme.WARN)
@@ -530,9 +536,9 @@ class Tabla(ctk.CTkFrame):
             font=theme.fuentes()["base"],
         )
 
-    # Trailing non-breaking spaces give right-aligned numeric cells ~16 px of
-    # right padding so the value never touches the next column's text.
-    _PAD = "\u00a0" * 4
+    # A single trailing non-breaking space keeps right-aligned numeric cells a
+    # few pixels off the column edge without eating their header width.
+    _PAD = "\u00a0"
 
     _NUMERICAS = {
         "precio",
@@ -582,7 +588,8 @@ class Tabla(ctk.CTkFrame):
         if primero is None or ultimo is None:
             primero, ultimo = self.tree.xview()
         self._barra_h.set(primero, ultimo)
-        if float(primero) > 0.0 or float(ultimo) < 1.0:
+        desborda = float(primero) > 0.001 or float(ultimo) < 0.999
+        if desborda:
             if not self._barra_h.winfo_manager():
                 self._barra_h.grid(
                     row=1, column=0, sticky="ew", padx=(8, 0), pady=(4, 4)
@@ -638,6 +645,14 @@ class Tabla(ctk.CTkFrame):
             self._vacio.place_forget()
         else:
             self._vacio.place(relx=0.5, rely=0.5, anchor="center")
+        self.after_idle(self._sincronizar_horizontal_seguro)
+
+    def _sincronizar_horizontal_seguro(self) -> None:
+        try:
+            if self.winfo_exists():
+                self._sincronizar_horizontal()
+        except tk.TclError:
+            pass
 
     def cargar(self, filas: Iterable[tuple[str, tuple]]) -> None:
         self._filas = list(filas)

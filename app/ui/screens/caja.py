@@ -195,7 +195,13 @@ class CajaScreen(Pantalla):
             cuerpo, text="Registrar venta", style="Accent.TButton", command=self._cobrar
         )
         self.cobrar.grid(row=6, column=0, sticky="ew", pady=(14, 0))
-        self.cobrar.configure(state="disabled")
+        self.cobrar.configure(
+            state="disabled",
+            fg_color=theme.SURFACE_ALT,
+            hover_color=theme.SURFACE_ALT,
+            text_color=theme.MUTED,
+            text_color_disabled=theme.MUTED,
+        )
 
     # -- catalog ------------------------------------------------------------
     def _cargar_categorias(self) -> None:
@@ -241,7 +247,14 @@ class CajaScreen(Pantalla):
         self._total_actual = vista.total
         self.lista.cargar(vista.lineas, self._ajustar_linea, self._quitar_linea)
         self.total.configure(text=formatear_moneda(vista.total))
-        self.cobrar.configure(state="normal" if vista.puede_confirmar else "disabled")
+        puede = vista.puede_confirmar
+        self.cobrar.configure(state="normal" if puede else "disabled")
+        self.cobrar.configure(
+            fg_color=theme.ACCENT if puede else theme.SURFACE_ALT,
+            hover_color=theme.ACCENT_DARK if puede else theme.SURFACE_ALT,
+            text_color=theme.SURFACE if puede else theme.MUTED,
+            text_color_disabled=theme.SURFACE if puede else theme.MUTED,
+        )
         self.vaciar.configure(state="normal" if vista.lineas else "disabled")
         self._actualizar_cambio()
 
