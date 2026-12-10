@@ -85,7 +85,7 @@ class App(tk.Tk):
         self._construir_pie()
 
         self.toast = ctk.CTkFrame(
-            self,
+            self.contenido,
             fg_color=theme.SURFACE,
             corner_radius=14,
             border_width=1,
@@ -306,6 +306,9 @@ class App(tk.Tk):
         self._actual = pantalla
         self._pantalla_actual = nombre
         self._refrescar_navegacion()
+        # A freshly packed screen stacks above the placed toast; keep the toast
+        # on top so it stays visible when navigating while it is showing.
+        self.toast.lift()
 
     def _fabricas(self):
         from .screens.admin_categorias import AdminCategoriasScreen
@@ -359,12 +362,14 @@ class App(tk.Tk):
                 pass
         self.toast_texto.configure(text=mensaje)
         self.toast_punto.configure(fg_color=colores.get(tipo, theme.ACCENT))
-        self.toast.place(relx=1.0, x=-24, y=-80, anchor="ne")
+        # Live inside the content area, below the top bar, 16 px from its edges.
+        # The slide starts flush with the content top (never over the bar).
+        self.toast.place(relx=1.0, x=-16, y=0, anchor="ne")
         self.toast.lift()
         self._toast_animador.valor(
             lambda valor: self.toast.place_configure(y=valor),
-            -80,
-            18,
+            0,
+            16,
             duracion=theme.TOKENS.motion_base,
         )
         self._toast_after = self.after(4200, self._ocultar_toast)
@@ -373,8 +378,8 @@ class App(tk.Tk):
         self._toast_after = None
         self._toast_animador.valor(
             lambda valor: self.toast.place_configure(y=valor),
-            18,
-            -80,
+            16,
+            0,
             duracion=theme.TOKENS.motion_fast,
             on_done=self.toast.place_forget,
         )

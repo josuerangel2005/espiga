@@ -464,6 +464,8 @@ class Tabla(ctk.CTkFrame):
             height=0,
         )
         keys = tuple(columnas)
+        self._columnas = dict(columnas)
+        self._numericas = tuple(self._es_numerica(columnas[k][0]) for k in keys)
         self._filas: list[tuple[str, tuple]] = []
         self._orden_columna: str | None = None
         self._orden_inverso = False
@@ -473,15 +475,16 @@ class Tabla(ctk.CTkFrame):
         self.tree = ttk.Treeview(
             self, columns=keys, show="headings", height=alto, selectmode="browse"
         )
-        for key in keys:
+        for indice, key in enumerate(keys):
             titulo, ancho = columnas[key]
             if titulo.strip().casefold() == "fecha":
                 ancho = max(ancho, 150)
-            alineacion = "e" if self._es_numerica(titulo) else "w"
+            numerica = self._numericas[indice]
+            alineacion = "e" if numerica else "w"
             self.tree.heading(
                 key,
-                text=titulo,
-                anchor="w",
+                text=f"{titulo}{self._PAD}" if numerica else titulo,
+                anchor=alineacion,
                 command=lambda k=key: self._ordenar(k),
             )
             self.tree.column(key, width=ancho, anchor=alineacion, stretch=True)
@@ -527,6 +530,10 @@ class Tabla(ctk.CTkFrame):
             font=theme.fuentes()["base"],
         )
 
+    # Trailing non-breaking spaces give right-aligned numeric cells ~16 px of
+    # right padding so the value never touches the next column's text.
+    _PAD = "\u00a0" * 4
+
     _NUMERICAS = {
         "precio",
         "stock",
@@ -550,15 +557,24 @@ class Tabla(ctk.CTkFrame):
     def _es_numerica(cls, titulo: str) -> bool:
         return titulo.strip().casefold() in cls._NUMERICAS
 
-    @classmethod
-    def _etiqueta_estado(cls, valores: Iterable) -> str | None:
-        for valor in valores:
-            texto = str(valor).strip().upper().replace("_", " ")
-            if texto in cls._OK:
-                return "estado_ok"
-            if texto in cls._WARN:
-                return "estado_warn"
-            if texto in cls._AMBER:
+    def _etiqueta_estado(self, valores: Iterable) -> str | None:
+        textos = [str(valor).strip().upper().replace("_", " ") for valor in valores]
+        # Only exception states tint a whole row; positive/OK states stay INK.
+        if any(texto in self._WARN for texto in textos):
+            return "estado_warn"
+        if any(texto in self._AMBER for texto in textos):
+            return "estado_amber"
+        # Low stock (0 < stock < 5) uses the amber tint.
+        for indice, (titulo, _ancho) in enumerate(self._columnas.values()):
+            if titulo.strip().casefold() not in {"stock", "stock final"}:
+                continue
+            if indice >= len(textos):
+                continue
+            try:
+                cantidad = float(textos[indice].replace("$", "").replace(" ", ""))
+            except ValueError:
+                continue
+            if 0 < cantidad < 5:
                 return "estado_amber"
         return None
 
@@ -611,7 +627,13 @@ class Tabla(ctk.CTkFrame):
         for iid, valores in visibles:
             etiqueta = self._etiqueta_estado(valores)
             tags = (etiqueta,) if etiqueta else ()
-            self.tree.insert("", "end", iid=iid, values=valores, tags=tags)
+            mostrados = tuple(
+                f"{valor}{self._PAD}"
+                if numerica and valor not in (None, "")
+                else valor
+                for valor, numerica in zip(valores, self._numericas)
+            )
+            self.tree.insert("", "end", iid=iid, values=mostrados, tags=tags)
         if visibles:
             self._vacio.place_forget()
         else:
