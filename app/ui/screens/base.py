@@ -5,6 +5,7 @@ from __future__ import annotations
 from tkinter import ttk
 
 from .. import theme
+from ..widgets import Tarjeta
 
 
 class Pantalla(ttk.Frame):
@@ -26,10 +27,21 @@ def encabezado(master, titulo: str, subtitulo: str = "") -> ttk.Frame:
 
 
 
+def encabezado_acciones(
+    master, titulo: str, subtitulo: str = ""
+) -> tuple[ttk.Frame, ttk.Frame]:
+    cabecera = ttk.Frame(master, style="TFrame")
+    cabecera.pack(fill="x")
+    encabezado(cabecera, titulo, subtitulo).pack(side="left")
+    acciones = ttk.Frame(cabecera, style="TFrame")
+    acciones.pack(side="right")
+    return cabecera, acciones
+
+
 def tarjeta(master, **kwargs) -> ttk.Frame:
-    kwargs.setdefault("style", "Card.TFrame")
+    kwargs.pop("style", None)
     kwargs.setdefault("padding", theme.PAD)
-    return ttk.Frame(master, **kwargs)
+    return Tarjeta(master, **kwargs)
 
 
 def texto_vacio(master, mensaje: str, *, icono: str = "") -> ttk.Frame:

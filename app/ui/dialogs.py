@@ -27,16 +27,26 @@ class DialogoTexto(DialogoBase):
             ttk.Label(
                 self.cuerpo,
                 text=ayuda,
-                style="Muted.TLabel",
+                style="CardMuted.TLabel",
                 wraplength=ancho - 80,
             ).pack(anchor="w", pady=(0, 14))
 
-        self.campo = Campo(self.cuerpo, etiqueta, valor=valor)
+        self.campo = Campo(
+            self.cuerpo,
+            etiqueta,
+            valor=valor,
+            estilo_fondo="Card.TFrame",
+            estilo_etiqueta="CardMuted.TLabel",
+        )
         self.campo.pack(fill="x")
         self.campo.focus()
 
         self.error = ttk.Label(
-            self.cuerpo, text="", style="Error.TLabel", wraplength=ancho - 80
+            self.cuerpo,
+            text="",
+            style="CardMuted.TLabel",
+            foreground=theme.WARN,
+            wraplength=ancho - 80,
         )
         self.error.pack(anchor="w", pady=(8, 0))
 
@@ -71,13 +81,13 @@ class DialogoConfirmacion(DialogoBase):
         self.confirmado = False
 
         ttk.Label(
-            self.cuerpo, text=mensaje, style="H3.TLabel", wraplength=ancho - 80
+            self.cuerpo, text=mensaje, style="CardH3.TLabel", wraplength=ancho - 80
         ).pack(anchor="w")
         if detalle:
             ttk.Label(
                 self.cuerpo,
                 text=detalle,
-                style="Muted.TLabel",
+                style="CardMuted.TLabel",
                 wraplength=ancho - 80,
             ).pack(anchor="w", pady=(10, 0))
 

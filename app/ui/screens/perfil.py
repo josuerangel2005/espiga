@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import customtkinter as ctk
+import tkinter as tk
 from tkinter import ttk
 
 from app.domain import DomainError
@@ -49,16 +49,23 @@ class PerfilScreen(Pantalla):
         resumen.pack(fill="x", pady=(0, 16))
         resumen.columnconfigure(1, weight=1)
         iniciales = "".join(parte[0] for parte in self.usuario.nombre.split()[:2]).upper()
-        ctk.CTkLabel(
+        avatar = tk.Canvas(
             resumen,
-            text=iniciales or "?",
             width=54,
             height=54,
-            corner_radius=27,
-            fg_color=theme.ACCENT_SOFT,
-            text_color=theme.ACCENT_DARK,
+            bg=theme.SURFACE,
+            highlightthickness=0,
+            bd=0,
+        )
+        avatar.create_oval(1, 1, 53, 53, fill=theme.ACCENT_SOFT, outline="")
+        avatar.create_text(
+            27,
+            27,
+            text=iniciales or "?",
+            fill=theme.ACCENT_DARK,
             font=(self.app.fuentes["base"][0], 18, "bold"),
-        ).grid(row=0, column=0, rowspan=2, padx=(0, 14))
+        )
+        avatar.grid(row=0, column=0, rowspan=2, padx=(0, 14))
         ttk.Label(resumen, text=self.usuario.nombre, style="CardH3.TLabel").grid(
             row=0, column=1, sticky="w"
         )
@@ -71,7 +78,6 @@ class PerfilScreen(Pantalla):
         cuerpo.pack(fill="both", expand=True)
         cuerpo.columnconfigure(0, weight=1, uniform="perfil")
         cuerpo.columnconfigure(1, weight=1, uniform="perfil")
-        cuerpo.rowconfigure(0, weight=1)
 
         datos = Tarjeta(cuerpo, padding=24)
         datos.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
@@ -107,6 +113,7 @@ class PerfilScreen(Pantalla):
         self.telefono.grid(row=3, column=0, sticky="ew", pady=(0, 12))
         self.error_datos = ttk.Label(datos, text="", style="Error.TLabel")
         self.error_datos.grid(row=4, column=0, sticky="w")
+        self.error_datos.grid_remove()
         Boton(
             datos,
             text="Guardar cambios",
@@ -146,6 +153,7 @@ class PerfilScreen(Pantalla):
         self.confirmacion.grid(row=3, column=0, sticky="ew", pady=(0, 12))
         self.error_clave = ttk.Label(clave, text="", style="Error.TLabel")
         self.error_clave.grid(row=4, column=0, sticky="w")
+        self.error_clave.grid_remove()
         Boton(
             clave,
             text="Actualizar contraseña",
@@ -155,6 +163,7 @@ class PerfilScreen(Pantalla):
 
     def _guardar(self) -> None:
         self.error_datos.configure(text="")
+        self.error_datos.grid_remove()
         try:
             with self.app.db.session() as session:
                 usuario = ServicioAutenticacion(session).actualizar_perfil(
@@ -164,6 +173,7 @@ class PerfilScreen(Pantalla):
                 )
         except DomainError as error:
             self.error_datos.configure(text=str(error))
+            self.error_datos.grid()
             return
         self.usuario = usuario
         self.app.sesion.actualizar(usuario)
@@ -172,6 +182,7 @@ class PerfilScreen(Pantalla):
 
     def _cambiar_clave(self) -> None:
         self.error_clave.configure(text="")
+        self.error_clave.grid_remove()
         try:
             with self.app.db.session() as session:
                 ServicioAutenticacion(session).cambiar_password(
@@ -182,6 +193,7 @@ class PerfilScreen(Pantalla):
                 )
         except DomainError as error:
             self.error_clave.configure(text=str(error))
+            self.error_clave.grid()
             return
         self.actual.set("")
         self.nueva.set("")

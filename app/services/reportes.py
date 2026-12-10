@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -8,12 +8,21 @@ from sqlalchemy.orm import Session
 from app.domain import DetalleVenta, DomainError, EstadoVenta, Producto, Venta
 from app.domain.usuario import utcnow_naive
 
+from .ventas import _rango_del_dia
+
 
 @dataclass(frozen=True, slots=True)
 class ProductoVendido:
     nombre: str
     unidades: int
     ingresos: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class VentaDia:
+    fecha: date
+    total: Decimal
+    ventas: int
 
 
 def _valor_enum(valor: object) -> str:
@@ -53,6 +62,41 @@ class GeneradorReportes:
             )
             or 0
         )
+
+    def numero_ventas_periodo(self, periodo: str) -> int:
+        return int(
+            self.session.scalar(
+                select(func.count(Venta.id)).where(
+                    Venta.estado == EstadoVenta.COMPLETADA,
+                    Venta.fecha >= inicio_periodo(periodo),
+                )
+            )
+            or 0
+        )
+
+    def ventas_por_dia(
+        self, dias: int = 30, now: datetime | None = None
+    ) -> tuple[VentaDia, ...]:
+        if type(dias) is not int or dias <= 0:
+            raise DomainError("El número de días no es válido.")
+        base = (now or datetime.now()).date()
+        resultado: list[VentaDia] = []
+        for offset in range(dias - 1, -1, -1):
+            dia = base - timedelta(days=offset)
+            _, inicio, fin = _rango_del_dia(dia)
+            total = self._sum_sales(Venta.fecha >= inicio, Venta.fecha < fin)
+            ventas = int(
+                self.session.scalar(
+                    select(func.count(Venta.id)).where(
+                        Venta.estado == EstadoVenta.COMPLETADA,
+                        Venta.fecha >= inicio,
+                        Venta.fecha < fin,
+                    )
+                )
+                or 0
+            )
+            resultado.append(VentaDia(fecha=dia, total=total, ventas=ventas))
+        return tuple(resultado)
 
     def comparacion_metodos(self) -> dict[str, int]:
         consulta = (

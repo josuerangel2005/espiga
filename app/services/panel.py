@@ -9,7 +9,7 @@ from app.domain import Venta
 
 from .admin import ServicioProductos
 from .dto import ProductoVista, VentaResumenVista, venta_resumen
-from .reportes import GeneradorReportes, ProductoVendido
+from .reportes import GeneradorReportes, ProductoVendido, VentaDia
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,6 +23,10 @@ class PanelVista:
     top_productos: tuple[ProductoVendido, ...]
     bajo_stock: tuple[ProductoVista, ...]
     ultimas_ventas: tuple[VentaResumenVista, ...]
+    ventas_dia_count: int = 0
+    ventas_semana_count: int = 0
+    ventas_mes_count: int = 0
+    ventas_por_dia: tuple[VentaDia, ...] = ()
 
 
 class ServicioPanel:
@@ -49,6 +53,10 @@ class ServicioPanel:
             top_productos=tuple(reportes.productos_mas_vendidos(top)),
             bajo_stock=tuple(productos.bajo_stock(bajo_stock_limite)),
             ultimas_ventas=tuple(venta_resumen(venta) for venta in ultimas),
+            ventas_dia_count=reportes.numero_ventas_periodo("dia"),
+            ventas_semana_count=reportes.numero_ventas_periodo("semana"),
+            ventas_mes_count=reportes.numero_ventas_periodo("mes"),
+            ventas_por_dia=reportes.ventas_por_dia(30),
         )
 
 
