@@ -31,11 +31,12 @@ Out of scope: new features, service/domain changes, `inicio_periodo` UTC boundar
 
 | ID | Specs | Edit surface | Route | Status | Commit |
 |----|-------|--------------|-------|--------|--------|
-| T1 | S1, S6 | `app/ui/app.py`, `app/ui/widgets.py`, `app/ui/dialogs.py`, `app/ui/theme.py`, `app/ui/effects.py`, `app/ui/surfaces.py`, `app/ui/motion.py`, `app/ui/screens/base.py`, `tests/test_ui_effects.py` | delegated: opencode (first; foundation) | pending | — |
-| T2 | S2, S6 | `app/ui/screens/caja.py`, new `app/ui/screens/caja_widgets.py` | delegated: opencode (parallel after T1) | pending | — |
-| T3 | S3, S6 | `app/ui/screens/ventas.py`, `app/ui/screens/caja_cierre.py` | delegated: opencode (parallel after T1) | pending | — |
-| T4 | S4, S6 | `app/ui/screens/admin_productos.py`, `app/ui/screens/admin_categorias.py`, `app/ui/screens/inventario.py` | delegated: opencode (parallel after T1) | pending | — |
-| T5 | S5, S6 | `app/ui/screens/login.py`, `app/ui/screens/perfil.py` | delegated: opencode (parallel after T1) | pending | — |
+| T1 | S1, S6 | `app/ui/app.py`, `app/ui/widgets.py`, `app/ui/dialogs.py`, `app/ui/theme.py`, `app/ui/effects.py`, `app/ui/surfaces.py`, `app/ui/motion.py`, `app/ui/screens/base.py`, `tests/test_ui_effects.py` | delegated: opencode (first; foundation) | done | 76a74ce + fix 0ef389e |
+| T2 | S2, S6 | `app/ui/screens/caja.py`, new `app/ui/screens/caja_widgets.py` | delegated: opencode (parallel after T1) | done | 6a4d210 |
+| T3 | S3, S6 | `app/ui/screens/ventas.py`, `app/ui/screens/caja_cierre.py` | delegated: opencode (parallel after T1) | done | 37e6d8e |
+| T4 | S4, S6 | `app/ui/screens/admin_productos.py`, `app/ui/screens/admin_categorias.py`, `app/ui/screens/inventario.py` | delegated: opencode (parallel after T1) | done | f4dbb35 |
+| T5 | S5, S6 | `app/ui/screens/login.py`, `app/ui/screens/perfil.py` | delegated: opencode (parallel after T1) | done | 14793e9 |
+| T6 | S1–S3, S5, S6 (polish P1–P8) | `app/ui/app.py`, `app/ui/widgets.py`, `app/ui/surfaces.py`, `caja.py`, `caja_widgets.py`, `caja_cierre.py`, `login.py`, `perfil.py` | delegated: opencode | done | 8d62379 |
 
 Route evidence: user rule — every implementation goes to opencode. T1 is the shared foundation (shell + shared widgets) every screen depends on, so it runs alone first. T2–T5 are independent screens with disjoint edit surfaces, each several minutes of work → launched together in one turn after T1 is committed. Shared modules (`effects.py`, `surfaces.py`, `motion.py`, `widgets.py`, `theme.py`, `base.py`) are owned by T1 only; T2–T5 must not edit them — if one needs a shared change, it stops and reports. One seam check at the end: full suite + screenshots of all 9 screens.
 Risk: none expected (visual only; no services/domain changes). Hang watch: every launch goes through the retry wrapper (`oc-run.sh`): relaunch if no model stream within 120 s, up to 3 attempts.
@@ -44,3 +45,7 @@ Risk: none expected (visual only; no services/domain changes). Hang watch: every
 
 - **L1 (2026-12-10, user, verbatim):** "si me gustó cree la spec para todas las pestañas y proceda con opencode a implementar, recuerde vigilar que no se cuelgue"
 - **L2 (parent, baseline review of `.scratch/ui/before/*.png`):** boxed nav tabs with the last tab clipped; toast covering bottom content; flat tables with zebra rows; POS picker is a plain table without photos; Cierre de caja and Inventario have no title; closing history dates truncated and positive differences in red; Categorías shows 4 rows in a huge empty table; login left panel is a flat dark block although a real cover photo exists.
+
+- 2026-12-10: First parallel launch of 5 opencode runs was reaped by Claude Code under memory pressure. User approved: "si" (relaunch 2 at a time). T1 fix B1–B3, T3 fix (row tint, clipped Notas, square table card), T4 fix (sale rows red, category hover inner rect) each got one correction batch. Final polish T6 fixed P1–P8 (top-bar button marks, nav dots, always-visible h-scrollbar, empty-label artifacts, Disponible pills, disabled Registrar venta, cierre headers, oval avatar).
+- Seam check: `PYTHONPATH=. .venv/bin/pytest -q` → 97 passed; screenshots of all 9 screens at 1280x860 reviewed (.scratch/ui/t6-sheet.png). Known minor: "Administrador" slightly clipped in Cierres recientes Usuario column. Risk: none (UI only). Push/PR not authorized.
+
