@@ -56,6 +56,7 @@ class PerfilScreen(Pantalla):
             height=54,
             corner_radius=27,
             fg_color=theme.ACCENT_SOFT,
+            bg_color=theme.SURFACE,
             text_color=theme.ACCENT_DARK,
             font=(self.app.fuentes["base"][0], 18, "bold"),
         ).grid(row=0, column=0, rowspan=2, padx=(0, 14))
@@ -71,7 +72,6 @@ class PerfilScreen(Pantalla):
         cuerpo.pack(fill="both", expand=True)
         cuerpo.columnconfigure(0, weight=1, uniform="perfil")
         cuerpo.columnconfigure(1, weight=1, uniform="perfil")
-        cuerpo.rowconfigure(0, weight=1)
 
         datos = Tarjeta(cuerpo, padding=24)
         datos.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
