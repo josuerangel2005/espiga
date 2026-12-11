@@ -40,14 +40,25 @@ def _fecha_larga(fecha) -> str:
     return f"{_DIAS[fecha.weekday()]} {_fecha_corta(fecha)}"
 
 
+def _separadores_es(texto: str) -> str:
+    return texto.replace(",", "\u00a0").replace(".", ",").replace("\u00a0", ".")
+
+
 def _dinero_compacto(valor: float) -> str:
+    """Short, always-distinct money label used by the chart axis.
+
+    Values below ten thousand keep full pesos (with a thousands separator) so
+    small scales never collapse into the same rounded label.
+    """
+
     valor = float(valor)
     if valor >= 1_000_000:
-        texto = f"{valor / 1_000_000:.1f}".replace(".", ",")
-        return f"$ {texto} M"
-    if valor >= 1_000:
-        return f"$ {valor / 1_000:.0f} k"
-    return f"$ {valor:.0f}"
+        return "$ " + f"{valor / 1_000_000:.1f}".replace(".", ",") + " M"
+    if valor >= 10_000:
+        return "$ " + _separadores_es(f"{valor / 1_000:,.0f}") + " k"
+    if abs(valor - round(valor)) < 1e-9:
+        return "$ " + _separadores_es(f"{valor:,.0f}")
+    return "$ " + _separadores_es(f"{valor:,.2f}")
 
 
 def _maximo_agradable(valor: float) -> float:
@@ -59,6 +70,44 @@ def _maximo_agradable(valor: float) -> float:
         if valor <= factor * base:
             return factor * base
     return 10 * base
+
+
+def _paso_agradable(valor: float) -> float:
+    """Round a raw step up to 1, 2, 2.5 or 5 times a power of ten."""
+
+    if valor <= 0:
+        return 1.0
+    exponente = math.floor(math.log10(valor))
+    base = 10 ** exponente
+    for factor in (1, 2, 2.5, 5, 10):
+        if valor <= factor * base:
+            return factor * base
+    return 10 * base
+
+
+def escala_dinero(valor_max: float, divisiones: int = 4) -> tuple[float, ...]:
+    """Ascending, nicely rounded money ticks that never repeat a label.
+
+    The first tick is always zero. Empty data gets a sensible ``$ 0`` to
+    ``$ 1.000`` scale instead of collapsing every guide line onto ``$ 0``.
+    """
+
+    valor_max = max(0.0, float(valor_max))
+    if valor_max <= 0:
+        return (0.0, 250.0, 500.0, 750.0, 1_000.0)
+
+    divisiones = max(2, int(divisiones))
+    paso = max(0.01, _paso_agradable(valor_max / (divisiones - 1)))
+    for _ in range(24):
+        valores = tuple(round(paso * indice, 2) for indice in range(divisiones))
+        etiquetas = {_dinero_compacto(valor) for valor in valores}
+        if valores[-1] >= valor_max and len(etiquetas) == divisiones:
+            return valores
+        paso = _paso_agradable(paso * 1.5)
+
+    # Integer pesos always format distinctly; this is only a safety net.
+    paso = float(max(1, math.ceil(valor_max / (divisiones - 1))))
+    return tuple(paso * indice for indice in range(divisiones))
 
 
 class GraficaBarras(tk.Canvas):
@@ -291,7 +340,8 @@ class GraficaTendencia(tk.Canvas):
         totales = [float(getattr(p, "total", 0) or 0) for p in puntos]
         fechas = [getattr(p, "fecha", None) for p in puntos]
         ventas = [int(getattr(p, "ventas", 0) or 0) for p in puntos]
-        tope = _maximo_agradable(max(totales) if totales else 0.0)
+        ticks = escala_dinero(max(totales) if totales else 0.0)
+        tope = ticks[-1]
 
         self._area = effects.area_suave(
             pw,
@@ -317,14 +367,14 @@ class GraficaTendencia(tk.Canvas):
         self._querer_anim = False
 
         fuente = theme.fuentes()["small"]
-        for k in range(4):
-            frac = k / 3.0
-            y = m_sup + ph * (1 - frac)
+        ultimo = max(1, len(ticks) - 1)
+        for indice, valor in enumerate(ticks):
+            y = m_sup + ph * (1 - indice / ultimo)
             self.create_line(m_izq, y, m_izq + pw, y, fill=theme.BORDER, tags="guia")
             self.create_text(
                 m_izq - 8,
                 y,
-                text=_dinero_compacto(tope * frac),
+                text=_dinero_compacto(valor),
                 anchor="e",
                 fill=theme.MUTED,
                 font=fuente,

@@ -252,7 +252,7 @@ class TarjetaKpi(tk.Canvas):
             font=(self._fam_base, 10),
             tags="txt",
         )
-        y_valor = y_titulo + 20
+        y_valor = self._y_valor()
         self._id_valor = self.create_text(
             x,
             y_valor,
@@ -279,17 +279,39 @@ class TarjetaKpi(tk.Canvas):
     def _margen_kpi(self) -> int:
         return _MARGEN + 18
 
-    def calcular_fit(self, ancho: int | None = None) -> int:
-        """Largest bold size at which this card's target value fits its width."""
+    def _y_valor(self) -> int:
+        """Top of the value line, below the title at the current DPI scaling."""
+
+        fuente_titulo = tkfont.Font(family=self._fam_base, size=10)
+        return _MARGEN + 14 + fuente_titulo.metrics("linespace") + 4
+
+    def calcular_fit(self, ancho: int | None = None, alto: int | None = None) -> int:
+        """Largest bold size at which the value and its detail fit the card."""
 
         ancho = self.winfo_width() if ancho is None else ancho
+        alto = self.winfo_height() if alto is None else alto
         disponible = max(1, ancho - 2 * self._margen_kpi())
         texto = self._texto(self._objetivo)
-        for tamano in range(34, 13, -1):
+        fuente_detalle = tkfont.Font(family=self._fam_base, size=10)
+        alto_detalle = fuente_detalle.metrics("linespace")
+        # The detail line starts 8 px below the value and must stay inside the
+        # card above the bottom shadow margin.
+        alto_valor = max(1, alto - self._y_valor() - 8 - alto_detalle - _MARGEN)
+
+        def medir_ancho(tamano: int) -> int:
             fuente = tkfont.Font(family=self._fam_base, size=tamano, weight="bold")
-            if fuente.measure(texto) <= disponible:
-                return tamano
-        return 14
+            return fuente.measure(texto)
+
+        def alto_linea(tamano: int) -> int:
+            fuente = tkfont.Font(family=self._fam_base, size=tamano, weight="bold")
+            return fuente.metrics("linespace")
+
+        return effects.elegir_tamano_ajustado(
+            ancho_disponible=disponible,
+            alto_disponible=alto_valor,
+            medir_ancho=medir_ancho,
+            alto_linea=alto_linea,
+        )
 
     def _texto(self, valor: float) -> str:
         if self._dinero:

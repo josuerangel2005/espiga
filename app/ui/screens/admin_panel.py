@@ -115,10 +115,14 @@ class AdminPanelScreen(Pantalla):
 
         cabecera = ttk.Frame(cuerpo, style="TFrame")
         cabecera.pack(fill="x", pady=(0, 18))
-        encabezado(cabecera, "Panel", "Resumen operativo de la panadería.").pack(side="left")
+        encabezado(cabecera, "Panel", "Resumen operativo de la panadería.").pack(
+            anchor="w"
+        )
 
+        # Actions live on their own row: on narrow or high-DPI windows the
+        # title block used to squeeze the right-aligned buttons out of view.
         acciones = ttk.Frame(cabecera, style="TFrame")
-        acciones.pack(side="right")
+        acciones.pack(fill="x", pady=(12, 0))
         self.periodo = Selector(acciones, width=14, values=list(PERIODOS))
         self.periodo.set("Este mes")
         self.periodo.pack(side="left", padx=(0, 8))

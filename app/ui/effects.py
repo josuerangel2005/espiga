@@ -15,7 +15,7 @@ from __future__ import annotations
 import math
 from math import ceil
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Callable, Iterable, Sequence
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
@@ -31,7 +31,32 @@ __all__ = [
     "interpolar_suave",
     "miniatura",
     "ease_out_expo",
+    "elegir_tamano_ajustado",
 ]
+
+
+def elegir_tamano_ajustado(
+    *,
+    ancho_disponible: float,
+    alto_disponible: float,
+    medir_ancho: Callable[[int], float],
+    alto_linea: Callable[[int], float],
+    maximo: int = 34,
+    minimo: int = 12,
+) -> int:
+    """Largest font size whose line fits both the width and the height.
+
+    The callbacks keep this helper display-free so the fit policy (including
+    the DPI-inflated line height on Windows) can be tested without Tk.
+    """
+
+    for tamano in range(int(maximo), int(minimo) - 1, -1):
+        if (
+            medir_ancho(tamano) <= ancho_disponible
+            and alto_linea(tamano) <= alto_disponible
+        ):
+            return tamano
+    return int(minimo)
 
 # Neutral defaults mirroring theme.py literals (kept as strings on purpose).
 _INK = "#2B2118"
