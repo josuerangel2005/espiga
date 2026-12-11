@@ -13,12 +13,14 @@ from app.domain import DomainError
 from app.services import (
     ServicioCategorias,
     ServicioProductos,
+    crear_almacenamiento,
     formatear_moneda,
 )
 from config import ASSETS_DIR
 
 from .. import effects, theme
 from ..dialogs import confirmar_accion
+from ..imagenes_remotas import es_url, resolver_imagen_local
 from ..surfaces import Superficie
 from ..widgets import AreaTexto, Boton, Campo, DialogoBase, Selector, Tabla
 from .base import Pantalla, encabezado
@@ -29,9 +31,10 @@ class TablaConMiniaturas(Tabla):
 
     TAM = (26, 26)
 
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self, *args, cache_dir: Path | None = None, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.rutas: dict[str, str] = {}
+        self.cache_dir = cache_dir or (ASSETS_DIR / "img/productos/uploads" / "cache")
         self._fotos: dict[str, ImageTk.PhotoImage] = {}
         self.tree.configure(show="tree headings")
         self.tree.heading("#0", text="", anchor="center")
@@ -42,7 +45,10 @@ class TablaConMiniaturas(Tabla):
         self._fotos.clear()
         for iid in self.tree.get_children(""):
             relativa = self.rutas.get(iid, "")
-            fuente = (ASSETS_DIR / relativa) if relativa else None
+            if relativa and es_url(relativa):
+                fuente = resolver_imagen_local(relativa, self.cache_dir)
+            else:
+                fuente = (ASSETS_DIR / relativa) if relativa else None
             foto = ImageTk.PhotoImage(effects.miniatura(fuente, self.TAM, radio=8))
             self._fotos[iid] = foto
             self.tree.item(iid, image=foto)
@@ -159,8 +165,15 @@ class ProductoDialogo(DialogoBase):
         if self.imagen_origen:
             return self.imagen_origen
         if self.producto and self.producto.imagen:
+            if es_url(self.producto.imagen):
+                return resolver_imagen_local(
+                    self.producto.imagen, self._cache_dir()
+                )
             return ASSETS_DIR / self.producto.imagen
         return None
+
+    def _cache_dir(self) -> Path:
+        return self.app.config_app.uploads_dir / "cache"
 
     def _pintar_previo(self) -> None:
         fuente = self._fuente_previa()
@@ -201,18 +214,24 @@ class ProductoDialogo(DialogoBase):
             imagen_origen=self.imagen_origen,
             usuario_id=self.app.sesion.usuario_id,
         )
+        aviso = None
         try:
             with self.app.db.session() as session:
                 servicio = ServicioProductos(
-                    session, uploads_dir=self.app.config_app.uploads_dir
+                    session,
+                    uploads_dir=self.app.config_app.uploads_dir,
+                    almacenamiento=crear_almacenamiento(self.app.config_app),
                 )
                 if self.producto:
                     servicio.actualizar(self.producto.id, **datos)
                 else:
                     servicio.crear(**datos)
+                aviso = servicio.ultimo_error_almacenamiento
         except DomainError as error:
             self.error.configure(text=str(error))
             return
+        if aviso:
+            self.app.notificar(aviso, "error")
         self.destroy()
 
 
@@ -260,6 +279,7 @@ class AdminProductosScreen(Pantalla):
             },
             alto=14,
             texto_vacio="Aún no hay productos.",
+            cache_dir=self.app.config_app.uploads_dir / "cache",
         )
         self.tabla.pack(fill="both", expand=True)
         self.tabla.tree.bind("<Double-1>", lambda _e: self._editar())

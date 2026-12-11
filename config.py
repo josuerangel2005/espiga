@@ -35,6 +35,11 @@ class Config:
     uploads_dir: Path = field(default_factory=lambda: ASSETS_DIR / "img/productos/uploads")
     allow_dev_seed_password: bool = True
     backups_dir: Path = field(default_factory=lambda: BASE_DIR / "respaldos")
+    cloudinary_url: str = ""
+    cloudinary_cloud_name: str = ""
+    cloudinary_api_key: str = ""
+    cloudinary_api_secret: str = ""
+    cloudinary_folder: str = "espiga"
 
     @classmethod
     def from_env(cls, *, testing: bool = False) -> "Config":
@@ -53,4 +58,9 @@ class Config:
             horario=os.getenv("PANADERIA_HORARIO", ""),
             uploads_dir=ASSETS_DIR / "img/productos/uploads",
             allow_dev_seed_password=os.getenv("ALLOW_DEV_SEED_PASSWORD", "1") == "1",
+            cloudinary_url=os.getenv("CLOUDINARY_URL", "").strip(),
+            cloudinary_cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME", "").strip(),
+            cloudinary_api_key=os.getenv("CLOUDINARY_API_KEY", "").strip(),
+            cloudinary_api_secret=os.getenv("CLOUDINARY_API_SECRET", "").strip(),
+            cloudinary_folder=os.getenv("CLOUDINARY_FOLDER", "espiga").strip() or "espiga",
         )

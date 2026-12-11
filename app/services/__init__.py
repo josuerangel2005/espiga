@@ -1,4 +1,11 @@
 from .admin import ServicioCategorias, ServicioProductos
+from .almacenamiento import (
+    AlmacenamientoArchivos,
+    AlmacenamientoCloudinary,
+    AlmacenamientoLocal,
+    ResultadoAlmacenamiento,
+    crear_almacenamiento,
+)
 from .auth import ServicioAutenticacion
 from .caja import ServicioCaja
 from .carrito import ServicioCarrito
@@ -57,6 +64,9 @@ from .validacion import (
 from .ventas import ServicioVentas
 
 __all__ = [
+    "AlmacenamientoArchivos",
+    "AlmacenamientoCloudinary",
+    "AlmacenamientoLocal",
     "CarritoVista",
     "CategoriaVista",
     "CierreCajaVista",
@@ -73,6 +83,7 @@ __all__ = [
     "PrevisualizacionCajaVista",
     "ProductoVendido",
     "ProductoVista",
+    "ResultadoAlmacenamiento",
     "ServicioAutenticacion",
     "ServicioCaja",
     "ServicioCarrito",
@@ -89,6 +100,7 @@ __all__ = [
     "VentaVista",
     "cierre_a_vista",
     "confirmar_password",
+    "crear_almacenamiento",
     "decimal_no_negativo",
     "entero_no_negativo",
     "entero_positivo",
