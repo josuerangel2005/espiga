@@ -19,6 +19,8 @@ SUFIJO_SEGURIDAD = "-antes-de-restaurar"
 LIMITE_COPIA = 5.0
 
 
+# [POO] Servicio con la base de datos inyectada que encapsula los detalles del
+# respaldo/restauración de SQLite tras métodos públicos (crear, restaurar).
 class ServicioRespaldo:
     """Creates and restores consistent copies of the live SQLite database."""
 
@@ -118,6 +120,8 @@ class ServicioRespaldo:
         destino.parent.mkdir(parents=True, exist_ok=True)
         ultimo_avance = time.monotonic()
 
+        # [Funcional] _vigilar es una función de callback (closure) que SQLite
+        # invoca como progreso; el patrón de callback es de estilo funcional.
         def _vigilar(status, _restante, _total):
             nonlocal ultimo_avance
             ahora = time.monotonic()

@@ -34,6 +34,8 @@ _TEXTO_ALMACENAMIENTO_LOCAL = (
 )
 
 
+# [Funcional] Dataclass inmutable (frozen) que resume el resultado de la
+# migración de imágenes.
 @dataclass(frozen=True, slots=True)
 class ResumenMigracion:
     """Outcome of a migration run."""
@@ -44,6 +46,7 @@ class ResumenMigracion:
     mensaje: str | None = None
 
 
+# [Funcional] Predicado puro que detecta si un valor ya es una URL.
 def _es_url(valor: str) -> bool:
     texto = valor.strip().lower()
     return texto.startswith("https://") or texto.startswith("http://")

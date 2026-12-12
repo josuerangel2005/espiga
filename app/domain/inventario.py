@@ -9,6 +9,8 @@ from app.infrastructure.database import Base
 from .usuario import utcnow_naive
 
 
+# [POO] Enumeración tipada (StrEnum) que restringe los tipos de movimiento a un
+# conjunto cerrado de valores válidos.
 class TipoMovimiento(StrEnum):
     ENTRADA = "ENTRADA"
     AJUSTE = "AJUSTE"
@@ -16,6 +18,8 @@ class TipoMovimiento(StrEnum):
     ANULACION = "ANULACION"
 
 
+# [POO] Entidad ORM (hereda de Base) que mapea cada movimiento de inventario y
+# lo relaciona con su producto y usuario mediante relationship.
 class MovimientoInventario(Base):
     __tablename__ = "movimientos_inventario"
 

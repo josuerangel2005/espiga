@@ -30,6 +30,7 @@ CACHE_DIR = ASSETS_DIR / "img/productos/uploads/cache"
 _FALLOS: set[str] = set()
 
 
+# [Funcional] Predicado puro que decide si un valor es una URL http(s).
 def es_url(fuente: object) -> bool:
     texto = str(fuente or "").strip().lower()
     return texto.startswith("https://") or texto.startswith("http://")
@@ -59,6 +60,8 @@ def ruta_imagen_producto(
     return ruta
 
 
+# [Funcional] Resolución de estilo funcional con efectos secundarios: descarga y
+# guarda en caché la imagen remota, por lo que no es una función pura.
 def resolver_imagen_local(
     fuente: str | Path | None, cache_dir: str | Path
 ) -> Path | None:

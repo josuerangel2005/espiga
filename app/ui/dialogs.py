@@ -8,6 +8,8 @@ from . import theme
 from .widgets import Campo, DialogoBase
 
 
+# [POO] Diálogo que hereda de DialogoBase y reutiliza su estructura modal; añade
+# un campo de texto y su validación.
 class DialogoTexto(DialogoBase):
     def __init__(
         self,
@@ -64,6 +66,7 @@ class DialogoTexto(DialogoBase):
         self.destroy()
 
 
+# [POO] Variante del diálogo modal base para confirmar acciones destructivas.
 class DialogoConfirmacion(DialogoBase):
     def __init__(
         self,

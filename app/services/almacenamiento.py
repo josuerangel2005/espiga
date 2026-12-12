@@ -21,6 +21,8 @@ DEFAULT_FOLDER = "espiga"
 TIPO_IMAGEN = "image"
 
 
+# [Funcional] Dataclass inmutable (frozen) que representa el resultado de
+# guardar un archivo; se trata como un valor de solo lectura.
 @dataclass(frozen=True, slots=True)
 class ResultadoAlmacenamiento:
     """Outcome of storing one file."""
@@ -30,6 +32,8 @@ class ResultadoAlmacenamiento:
     error: str | None = None
 
 
+# [POO] Puerto (Protocol) que define el contrato de almacenamiento. Los servicios
+# dependen de esta interfaz y no de una implementación concreta: polimorfismo.
 @runtime_checkable
 class AlmacenamientoArchivos(Protocol):
     """Port used by services that persist files."""
@@ -40,6 +44,7 @@ class AlmacenamientoArchivos(Protocol):
         ...
 
 
+# [POO] Implementación del puerto que conserva los archivos en disco local.
 class AlmacenamientoLocal:
     """Keeps every file in the local directory that already received it."""
 
@@ -49,6 +54,9 @@ class AlmacenamientoLocal:
         return ResultadoAlmacenamiento(ruta_local=Path(local_path))
 
 
+# [POO] Otra implementación del mismo puerto que sube a Cloudinary. Al compartir
+# la interfaz es intercambiable (patrón estrategia) y guarda estado privado
+# inyectado en el constructor.
 class AlmacenamientoCloudinary:
     """Uploads a local file to Cloudinary and keeps it on failure."""
 
@@ -118,6 +126,8 @@ class AlmacenamientoCloudinary:
         return self._uploader
 
 
+# [POO] Fábrica que devuelve una implementación del puerto según la configuración;
+# el resto del código no sabe cuál concreta recibió.
 def crear_almacenamiento(config: Config, *, uploader=None) -> AlmacenamientoArchivos:
     """Return the Cloudinary backend when configured, otherwise local storage."""
     if _cloudinary_configurado(config):

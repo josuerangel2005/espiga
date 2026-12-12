@@ -14,10 +14,13 @@ from ..widgets import AreaTexto, Boton, Campo, Tabla
 from .base import Pantalla, encabezado_acciones
 
 
+# [Funcional] Función pura que formatea una fecha opcional para la tabla.
 def _formatear_fecha(valor) -> str:
     return valor.strftime("%d/%m/%Y %H:%M") if valor else "Sin cierres previos"
 
 
+# [POO] Pantalla que hereda de Pantalla y muestra el arqueo, además del historial
+# de cierres obtenido del servicio de caja.
 class CierreCajaScreen(Pantalla):
     def __init__(self, master, app, **kwargs) -> None:
         super().__init__(master, app, **kwargs)

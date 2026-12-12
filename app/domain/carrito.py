@@ -6,6 +6,8 @@ from .errors import DomainError
 from .producto import Producto
 
 
+# [Funcional] Dataclass inmutable (frozen): ItemCarrito es un valor de solo
+# lectura y su subtotal() es una función pura sin efectos secundarios.
 @dataclass(frozen=True)
 class ItemCarrito:
     producto_id: int
@@ -15,6 +17,8 @@ class ItemCarrito:
         return precio_unitario * self.cantidad
 
 
+# [Funcional] Validador puro: normaliza el identificador y lanza DomainError si
+# no es válido, sin depender de estado externo.
 def _product_id(producto: Producto | int) -> int:
     identifier = producto.id if isinstance(producto, Producto) else producto
     if type(identifier) is not int or identifier <= 0:
@@ -22,12 +26,17 @@ def _product_id(producto: Producto | int) -> int:
     return identifier
 
 
+# [Funcional] Validador puro de la cantidad (entero positivo), reutilizado por
+# los métodos del carrito.
 def _quantity(cantidad: int) -> int:
     if type(cantidad) is not int or cantidad <= 0:
         raise DomainError("La cantidad debe ser un entero positivo.")
     return cantidad
 
 
+# [POO] Clase que encapsula el diccionario interno (_items) y hace cumplir sus
+# invariantes (máximo de productos distintos), exponiendo solo operaciones
+# seguras sobre la colección.
 class Carrito:
     """Pure in-memory cart; prices and stock are resolved by the services."""
 

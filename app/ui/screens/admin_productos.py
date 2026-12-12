@@ -26,6 +26,8 @@ from ..widgets import AreaTexto, Boton, Campo, DialogoBase, Selector, Tabla
 from .base import Pantalla, encabezado
 
 
+# [POO] Tabla que hereda de Tabla y añade una miniatura por fila, sobrescribiendo
+# el método de pintado de la clase base.
 class TablaConMiniaturas(Tabla):
     """Product table with a leading rounded thumbnail per row."""
 
@@ -53,6 +55,8 @@ class TablaConMiniaturas(Tabla):
             self.tree.item(iid, image=foto)
 
 
+# [POO] Diálogo que hereda de DialogoBase y compone campos y selector para crear o
+# editar un producto.
 class ProductoDialogo(DialogoBase):
     def __init__(self, master, app, categorias, producto=None) -> None:
         super().__init__(
@@ -230,6 +234,8 @@ class ProductoDialogo(DialogoBase):
         self.destroy()
 
 
+# [POO] Pantalla que hereda de Pantalla y coordina el listado y las acciones sobre
+# productos mediante los servicios.
 class AdminProductosScreen(Pantalla):
     def __init__(self, master, app, **kwargs) -> None:
         super().__init__(master, app, **kwargs)

@@ -18,10 +18,13 @@ from ..widgets import Boton, ScrollableFrame
 from .base import Pantalla, encabezado
 
 
+# [Funcional] Función pura de pluralización usada para la etiqueta de la tarjeta.
 def _plural_productos(cantidad: int) -> str:
     return "1 producto" if cantidad == 1 else f"{cantidad} productos"
 
 
+# [POO] Tarjeta que hereda de Superficie y reutiliza su lienzo redondeado, añadiendo
+# la lógica de selección y el tinte de fondo al pasar el cursor.
 class TarjetaCategoria(Superficie):
     """Category card: name, product count and a strip of product thumbnails."""
 
@@ -166,6 +169,8 @@ class TarjetaCategoria(Superficie):
         self._fijar_fondo(theme.ACCENT_SOFT if seleccionada else theme.SURFACE)
 
 
+# [POO] Pantalla que hereda de Pantalla y orquesta el CRUD de categorías a través
+# de los servicios, refrescando la rejilla tras cada cambio.
 class AdminCategoriasScreen(Pantalla):
     COLUMNAS = 3
 

@@ -13,6 +13,9 @@ ASSETS_DIR = BASE_DIR / "assets"
 DEFAULT_DATABASE_PATH = BASE_DIR / "panaderia.db"
 
 
+# [Funcional] Función pura de normalización: convierte la URL configurada en
+# una ruta SQLite absoluta sin efectos secundarios, así que es fácil de probar
+# de forma aislada.
 def _database_url(raw: str | None) -> str:
     """Normalize the configured database URL into an absolute SQLite path."""
     raw = (raw or "").strip()
@@ -39,6 +42,9 @@ def _porcentaje(raw: str | None) -> Decimal:
     return valor if valor >= 0 else Decimal("0")
 
 
+# [Funcional] Dataclass inmutable (frozen): la configuración se trata como un
+# valor de solo lectura que no cambia después de crearse. Mezcla lo funcional
+# (inmutabilidad) con valores por defecto construidos con default_factory.
 @dataclass(frozen=True, slots=True)
 class Config:
     database_url: str
@@ -59,6 +65,9 @@ class Config:
     factura_prefijo: str = "FE"
     factura_iva_porcentaje: Decimal = field(default_factory=lambda: Decimal("0"))
 
+    # [POO] Método de fábrica de la clase que construye una instancia concreta
+    # de Config. Lee variables de entorno, por lo que tiene efectos secundarios
+    # y no se considera una función pura.
     @classmethod
     def from_env(cls, *, testing: bool = False) -> "Config":
         load_dotenv()

@@ -8,6 +8,8 @@ from .dto import CarritoVista, LineaCarritoVista
 from .validacion import entero_positivo
 
 
+# [POO] Servicio que compone la sesión de base de datos con el objeto de dominio
+# Carrito: valida el stock contra la base y deja el estado del carrito al dominio.
 class ServicioCarrito:
     def __init__(self, session: Session, carrito: Carrito) -> None:
         self.session = session
@@ -40,6 +42,8 @@ class ServicioCarrito:
     def vaciar(self) -> None:
         self.carrito.vaciar()
 
+    # [Funcional] Construye la vista con generadores y sum() para totalizar; el
+    # servicio sigue siendo POO, pero usa estilo funcional en el cálculo.
     def vista(self) -> CarritoVista:
         lineas: list[LineaCarritoVista] = []
         for item in self.carrito.items:

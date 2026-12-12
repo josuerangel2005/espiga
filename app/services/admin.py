@@ -32,6 +32,9 @@ def _categoria_a_vista(categoria: Categoria, productos: int = 0) -> CategoriaVis
     return CategoriaVista(id=categoria.id, nombre=categoria.nombre, productos=productos)
 
 
+# [POO] Servicio con sesión y almacenamiento inyectados (composición/estrategia):
+# agrupa la administración de productos y delega las imágenes al puerto de
+# almacenamiento.
 class ServicioProductos:
     def __init__(
         self,
@@ -215,6 +218,8 @@ class ServicioProductos:
         return categoria
 
 
+# [POO] Servicio con la sesión inyectada para gestionar categorías, incluidas las
+# reglas de unicidad y de "categoría sin productos".
 class ServicioCategorias:
     def __init__(self, session: Session) -> None:
         self.session = session

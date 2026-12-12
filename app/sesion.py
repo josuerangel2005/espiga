@@ -6,6 +6,9 @@ from app.domain import Carrito
 from app.services.dto import UsuarioVista
 
 
+# [POO] Objeto de sesión con estado mutable que compone el carrito del dominio y
+# el usuario actual; expone propiedades derivadas (autenticado, es_admin) en vez
+# de exponer los campos crudos.
 @dataclass
 class Sesion:
     carrito: Carrito = field(default_factory=Carrito)

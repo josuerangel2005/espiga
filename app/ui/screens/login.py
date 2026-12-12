@@ -21,6 +21,8 @@ _PANEL_ANCHO = 430
 _PANEL_MARGEN = 42
 
 
+# [POO] Pantalla que hereda de Pantalla y compone el panel de marca y el formulario
+# de acceso; delega la autenticación al servicio correspondiente.
 class LoginScreen(Pantalla):
     def __init__(self, master, app, **kwargs) -> None:
         self._foto_base = self._cargar_portada()

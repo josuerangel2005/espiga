@@ -115,6 +115,9 @@ _WEIGHTS = {
 _LOW_STOCK_SLUGS = {"pan-campesino", "galleta-avena", "cafe-taza"}
 
 
+# [POO] Punto de entrada imperativo que compone Database y las entidades ORM
+# (Usuario, Producto, Venta...). El flujo es procedimental, pero reutiliza la
+# sesión y los modelos orientados a objetos en lugar de escribir SQL suelto.
 def seed(
     config: Config | None = None,
     database: Database | None = None,
@@ -275,6 +278,8 @@ def _local_now(now: datetime | None) -> datetime:
     return now.astimezone()
 
 
+# [Funcional] Conversión pura de zona horaria a UTC "naive": no modifica el
+# valor recibido, siempre devuelve uno nuevo y no depende de estado externo.
 def _to_utc_naive(value: datetime) -> datetime:
     return value.astimezone(timezone.utc).replace(tzinfo=None)
 
@@ -390,6 +395,8 @@ def _pick_products(rng, entries, weights) -> list[tuple[Producto, str, int]]:
     return elegidos
 
 
+# [Funcional] Cálculo puro del efectivo a recibir: solo transforma un Decimal
+# usando una tabla de billetes, sin tocar base de datos ni interfaz.
 def _recibir(total: Decimal) -> Decimal:
     if total <= 0:
         return Decimal("0.00")

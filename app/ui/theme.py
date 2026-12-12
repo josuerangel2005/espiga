@@ -30,6 +30,8 @@ RADIUS = 10
 RADIUS_LG = 16
 
 
+# [Funcional] Dataclass inmutable (frozen) que agrupa los design tokens como un
+# valor de solo lectura, en lugar de exponer constantes sueltas y mutables.
 @dataclass(frozen=True, slots=True)
 class Tokens:
     bg: str = BG

@@ -17,6 +17,8 @@ from .dto import (
 from .validacion import decimal_no_negativo, limpiar
 
 
+# [POO] Servicio con la sesión inyectada que agrupa los casos de uso del cierre
+# de caja y apoya los totales en funciones de agregación SQL (coalesce/sum/count).
 class ServicioCaja:
     """Arqueo del efectivo entre dos cierres consecutivos."""
 

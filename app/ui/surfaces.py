@@ -27,6 +27,8 @@ _RADIO = theme.RADIUS_LG
 _MARGEN = 10
 
 
+# [POO] Widget que hereda de ttk.Frame y encapsula su lienzo, foto y redibujado;
+# compone la imagen pura de effects dentro de un ciclo de vida de Tk.
 class Superficie(ttk.Frame):
     """Rounded card painted from an effects surface image.
 
@@ -319,6 +321,8 @@ class TarjetaKpi(tk.Canvas):
         return str(int(round(valor)))
 
     # -- animation ----------------------------------------------------------
+    # [Funcional] La animación usa una función interna (closure) que avanza por
+    # pasos con ease_out_expo; el estilo funcional complementa la clase POO.
     def _animar(self) -> None:
         self._cancelar_anim()
         self._token += 1

@@ -13,6 +13,8 @@ from .validacion import (
 )
 
 
+# [POO] Clase de servicio con la sesión inyectada (composición): agrupa los casos
+# de uso de autenticación y delega la validación en funciones puras.
 class ServicioAutenticacion:
     def __init__(self, session: Session) -> None:
         self.session = session

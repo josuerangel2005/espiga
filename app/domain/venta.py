@@ -20,6 +20,9 @@ class EstadoVenta(StrEnum):
     ANULADA = "ANULADA"
 
 
+# [POO] Entidad que concentra el estado y las reglas de una venta: asigna el
+# estado por defecto en el constructor, calcula total y cambio, y valida la
+# anulación lanzando DomainError cuando se rompe la regla.
 class Venta(Base):
     __tablename__ = "ventas"
 
@@ -50,6 +53,8 @@ class Venta(Base):
         kwargs.setdefault("estado", EstadoVenta.COMPLETADA)
         super().__init__(**kwargs)
 
+    # [Funcional] calcular_total recorre un generador dentro de sum(); la
+    # entidad sigue siendo POO, pero el cálculo interno usa estilo funcional.
     def calcular_total(self) -> Decimal:
         self.total = sum((detalle.subtotal() for detalle in self.detalles), Decimal("0.00"))
         return self.total
@@ -69,6 +74,8 @@ class Venta(Base):
         self.motivo_anulacion = motivo
 
 
+# [POO] Entidad de línea de venta que expone subtotal() como comportamiento
+# propio sobre sus datos (precio unitario por cantidad).
 class DetalleVenta(Base):
     __tablename__ = "detalle_venta"
 

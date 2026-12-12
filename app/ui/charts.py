@@ -32,6 +32,8 @@ _MESES = (
 )
 
 
+# [Funcional] Helpers puros de formato: convierten fechas y números en etiquetas
+# cortas para los ejes, sin efectos secundarios.
 def _fecha_corta(fecha) -> str:
     return f"{fecha.day} {_MESES[fecha.month - 1]}"
 
@@ -110,6 +112,8 @@ def escala_dinero(valor_max: float, divisiones: int = 4) -> tuple[float, ...]:
     return tuple(paso * indice for indice in range(divisiones))
 
 
+# [POO] Widget que hereda de tk.Canvas y encapsula su estado de dibujo; se
+# redibuja solo cuando cambia de tamaño.
 class GraficaBarras(tk.Canvas):
     """Horizontal bar chart that redraws itself when resized."""
 

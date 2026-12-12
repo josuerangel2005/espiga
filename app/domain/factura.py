@@ -12,6 +12,8 @@ from app.infrastructure.database import Base
 from .usuario import utcnow_naive
 
 
+# [POO] Entidad ORM con una restricción de unicidad declarativa (prefijo+número)
+# y una property de solo lectura que formatea el número de factura.
 class Factura(Base):
     """Generated invoice for a sale (PDF + UBL XML)."""
 

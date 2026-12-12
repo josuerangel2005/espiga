@@ -6,6 +6,8 @@ import tkinter as tk
 from typing import Callable
 
 
+# [Funcional] Funciones puras de interpolación: convierten colores y tiempos y
+# devuelven un valor nuevo sin tocar el estado de la aplicación.
 def _canales(color: str) -> tuple[int, int, int]:
     valor = color.lstrip("#")
     if len(valor) == 3:
@@ -34,6 +36,8 @@ def ease_out_expo(t: float) -> float:
     return 1 - 2 ** (-10 * valor)
 
 
+# [POO] Clase que encapsula el estado de una animación (token y tarea programada)
+# y expone valor()/color(); recibe callbacks como funciones de orden superior.
 class Animador:
     """Cancelable value/color tween for a single widget."""
 

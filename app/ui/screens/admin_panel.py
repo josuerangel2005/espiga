@@ -39,6 +39,7 @@ def _pildora(parent, texto: str, fondo: str, color: str) -> Pildora:
     return Pildora(parent, texto, fondo=fondo, color=color, bg=theme.SURFACE)
 
 
+# [Funcional] Función pura que mapea un estado a su paleta de colores y etiqueta.
 def _colores_estado(estado: str) -> tuple[str, str, str]:
     if estado == "COMPLETADA":
         return "#E4F5E6", "#22662A", "Completada"
@@ -47,6 +48,8 @@ def _colores_estado(estado: str) -> tuple[str, str, str]:
     return theme.ACCENT_SOFT, theme.ACCENT_DARK, estado.replace("_", " ").title()
 
 
+# [Funcional] Compone el efecto hover con closures (entrar/salir/salir_ya) y
+# callbacks; es de estilo funcional aunque anima widgets de Tk.
 def _enlazar_hover(fila: tk.Widget, pintables: list[tk.Widget], todos: list[tk.Widget]) -> None:
     """Tween the row background on hover; pintables change colour, todos receive events."""
     animador = Animador(fila)
@@ -101,6 +104,8 @@ def _enlazar_hover(fila: tk.Widget, pintables: list[tk.Widget], todos: list[tk.W
         widget.bind("<Leave>", salir, add="+")
 
 
+# [POO] Pantalla que hereda de Pantalla y compone KPIs, gráficas y servicios para
+# mostrar el resumen operativo.
 class AdminPanelScreen(Pantalla):
     def __init__(self, master, app, **kwargs) -> None:
         super().__init__(master, app, **kwargs)
