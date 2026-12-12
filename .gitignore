@@ -9,3 +9,6 @@ instance/
 .v0/
 node_modules/
 respaldos/
+facturas/
+assets/img/productos/uploads/
+cache/

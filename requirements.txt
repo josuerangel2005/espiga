@@ -6,3 +6,4 @@ customtkinter==6.0.0
 ttkbootstrap==2.2.7
 pytest==9.2.0
 cloudinary==1.48.0
+reportlab==5.1.3

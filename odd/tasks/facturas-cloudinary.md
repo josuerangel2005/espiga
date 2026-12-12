@@ -9,11 +9,13 @@ Branch: feat/facturas-cloudinary · Delivery: ask-on-risk · Tests: `.venv/bin/p
 - **S4 — Quality.** Full suite green, existing tests untouched; tests for storage (fake uploader, no network), numbering, PDF generated & parseable, XML well-formed with required UBL elements and correct totals. No new schema change to existing tables (new tables only). New deps pinned: `reportlab==5.1.3`, `cloudinary==1.48.0`.
 
 ## Tasks
-- T1 · S1, S4 · delegated (opencode, parallel with T2, disjoint surface) · pending
-- T2 · S2, S4 · delegated (opencode, parallel with T1) · pending
-- T3 · S3, S4 · delegated (opencode, after T2) · pending
+- T1 · S1, S4 · delegated (opencode) · done · 9ad489a
+- T2 · S2, S4 · delegated (opencode) · done · d545cf2
+- T3 · S3, S4 · delegated (opencode) · done
 
 ## Log
 - L1 (2026-12-11, user, with Panel screenshot): "los precios se descuadran y por favor quiero que deje para conectar a cloudinary para guardar las imágenes y las facturas (PDF) y XML, además genere un buen diseño PDF"
 - L2 (2026-12-11, user): XML format = "Estilo UBL 2.1 DIAN (Recommended)".
 - L3: Risk: item 5 (new dependencies reportlab, cloudinary — requested); item 2 (Cloudinary credentials handling). New `facturas` table only; existing tables unchanged.
+- L4 (2026-12-11): T1 9ad489a, T2 d545cf2 committed; suite 128 passed. T3 launched.
+- L5 (2026-12-11): T3 done (invoices PDF+UBL XML, new facturas table, reportlab pinned); PDF correction (vector wheat logo, right-aligned totals) visually checked; suite 137 passed.

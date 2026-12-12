@@ -30,6 +30,7 @@ from .dto import (
     venta_resumen,
 )
 from .exportacion import HEADERS, TOP_HEADERS, generar_csv, guardar_csv
+from .facturacion import FacturaVista, ServicioFacturacion, abrir_archivo
 from .imagenes import (
     IMAGE_FORMATS,
     MAX_IMAGE_BYTES,
@@ -70,6 +71,7 @@ __all__ = [
     "CarritoVista",
     "CategoriaVista",
     "CierreCajaVista",
+    "FacturaVista",
     "GeneradorReportes",
     "HEADERS",
     "IMAGE_FORMATS",
@@ -89,6 +91,7 @@ __all__ = [
     "ServicioCarrito",
     "ServicioCatalogo",
     "ServicioCategorias",
+    "ServicioFacturacion",
     "ServicioInventario",
     "ServicioPanel",
     "ServicioProductos",
@@ -98,6 +101,7 @@ __all__ = [
     "VentaDia",
     "VentaResumenVista",
     "VentaVista",
+    "abrir_archivo",
     "cierre_a_vista",
     "confirmar_password",
     "crear_almacenamiento",

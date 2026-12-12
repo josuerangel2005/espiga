@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import shutil
 from decimal import Decimal
-from tkinter import ttk
+from pathlib import Path
+from tkinter import filedialog, ttk
 
 from app.domain import DomainError
 from app.services import ServicioCarrito, ServicioCatalogo, ServicioVentas
@@ -20,8 +22,10 @@ from .caja_widgets import ListaVenta, RejillaProductos
 class ReciboDialogo(DialogoBase):
     """Receipt shown after a sale is registered."""
 
-    def __init__(self, master, venta) -> None:
+    def __init__(self, master, venta, *, config=None) -> None:
         super().__init__(master, "Venta registrada", ancho=520, alto=520)
+        self._venta = venta
+        self._config = config
 
         cuerpo = self.cuerpo
         ttk.Label(
@@ -71,6 +75,54 @@ class ReciboDialogo(DialogoBase):
         ).pack(anchor="e")
 
         self.boton_secundario("Cerrar", self.destroy)
+        if self._config is not None:
+            self.boton_secundario("Guardar XML…", self._guardar_xml)
+            self.boton_secundario("Ver factura PDF", self._ver_pdf)
+
+    def _generar(self):
+        from app.services import ServicioFacturacion
+
+        with self.master.app.db.session() as session:
+            return ServicioFacturacion(
+                session, config=self._config
+            ).generar(self._venta)
+
+    def _ver_pdf(self) -> None:
+        from app.services import abrir_archivo
+
+        try:
+            factura = self._generar()
+        except Exception as error:
+            self.master.app.notificar(
+                f"No se pudo generar la factura: {error}", "error"
+            )
+            return
+        if not abrir_archivo(factura.pdf_path):
+            self.master.app.notificar("No se pudo abrir el PDF.", "error")
+
+    def _guardar_xml(self) -> None:
+        try:
+            factura = self._generar()
+        except Exception as error:
+            self.master.app.notificar(
+                f"No se pudo generar la factura: {error}", "error"
+            )
+            return
+        destino = filedialog.asksaveasfilename(
+            parent=self,
+            title="Guardar XML",
+            initialfile=Path(factura.xml_path).name,
+            defaultextension=".xml",
+            filetypes=[("XML", "*.xml")],
+        )
+        if not destino:
+            return
+        try:
+            shutil.copyfile(factura.xml_path, destino)
+        except OSError as error:
+            self.master.app.notificar(f"No se pudo guardar el XML: {error}", "error")
+            return
+        self.master.app.notificar("XML guardado.", "ok")
 
 
 class CajaScreen(Pantalla):
@@ -328,11 +380,13 @@ class CajaScreen(Pantalla):
                 self.efectivo.get(), campo="El efectivo recibido"
             )
             with self.app.db.session() as session:
-                venta = ServicioVentas(session).registrar(
+                servicio = ServicioVentas(session, config=self.app.config_app)
+                venta = servicio.registrar(
                     carrito,
                     monto_recibido=recibido,
                     usuario_id=self.app.sesion.usuario_id,
                 )
+                error_factura = servicio.ultimo_error_factura
         except DomainError as error:
             self.app.notificar(str(error), "error")
             return
@@ -341,5 +395,7 @@ class CajaScreen(Pantalla):
         self.efectivo.set("")
         self._refrescar_venta()
         self._buscar()
-        ReciboDialogo(self, venta).wait_window()
+        ReciboDialogo(self, venta, config=self.app.config_app).wait_window()
         self.app.notificar(f"Venta #{venta.id} registrada.", "ok")
+        if error_factura:
+            self.app.notificar(error_factura, "error")

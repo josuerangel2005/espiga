@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import shutil
 from datetime import date, datetime
-from tkinter import ttk
+from pathlib import Path
+from tkinter import filedialog, ttk
 
 from app.domain import DomainError, EstadoVenta
 from app.services import ServicioVentas, formatear_moneda
@@ -241,6 +243,19 @@ class VentasScreen(Pantalla):
             style="CardMuted.TLabel",
         ).pack(anchor="w", pady=(4, 0))
 
+        factura_acciones = ttk.Frame(self.contenido, style="Card.TFrame")
+        factura_acciones.pack(fill="x", pady=(14, 0))
+        Boton(
+            factura_acciones,
+            text="Ver factura PDF",
+            command=lambda: self._ver_factura_pdf(venta.id),
+        ).pack(side="left")
+        Boton(
+            factura_acciones,
+            text="Guardar XML…",
+            command=lambda: self._guardar_factura_xml(venta.id),
+        ).pack(side="left", padx=(8, 0))
+
         if venta.estado == EstadoVenta.ANULADA.value:
             ttk.Label(
                 self.contenido,
@@ -257,6 +272,48 @@ class VentasScreen(Pantalla):
                 style="Danger.TButton",
                 command=lambda: self._anular(venta.id),
             ).pack(side="right")
+
+    def _factura_de(self, venta_id: int):
+        from app.services import ServicioFacturacion
+
+        with self.app.db.session() as session:
+            venta = ServicioVentas(session).obtener(venta_id)
+            return ServicioFacturacion(
+                session, config=self.app.config_app
+            ).generar(venta)
+
+    def _ver_factura_pdf(self, venta_id: int) -> None:
+        from app.services import abrir_archivo
+
+        try:
+            factura = self._factura_de(venta_id)
+        except Exception as error:
+            self.app.notificar(f"No se pudo generar la factura: {error}", "error")
+            return
+        if not abrir_archivo(factura.pdf_path):
+            self.app.notificar("No se pudo abrir el PDF.", "error")
+
+    def _guardar_factura_xml(self, venta_id: int) -> None:
+        try:
+            factura = self._factura_de(venta_id)
+        except Exception as error:
+            self.app.notificar(f"No se pudo generar la factura: {error}", "error")
+            return
+        destino = filedialog.asksaveasfilename(
+            parent=self,
+            title="Guardar XML",
+            initialfile=Path(factura.xml_path).name,
+            defaultextension=".xml",
+            filetypes=[("XML", "*.xml")],
+        )
+        if not destino:
+            return
+        try:
+            shutil.copyfile(factura.xml_path, destino)
+        except OSError as error:
+            self.app.notificar(f"No se pudo guardar el XML: {error}", "error")
+            return
+        self.app.notificar("XML guardado.", "ok")
 
     def _anular(self, venta_id: int) -> None:
         if not confirmar_accion(
@@ -278,13 +335,17 @@ class VentasScreen(Pantalla):
             return
         try:
             with self.app.db.session() as session:
-                ServicioVentas(session).anular(
+                servicio = ServicioVentas(session, config=self.app.config_app)
+                servicio.anular(
                     venta_id,
                     motivo,
                     usuario_id=self.app.sesion.usuario_id,
                 )
+                error_factura = servicio.ultimo_error_factura
         except DomainError as error:
             self.app.notificar(str(error), "error")
             return
         self.app.notificar("Venta anulada y stock repuesto.", "ok")
+        if error_factura:
+            self.app.notificar(error_factura, "error")
         self._cargar()
