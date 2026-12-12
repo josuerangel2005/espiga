@@ -9,10 +9,10 @@ from PIL import ImageTk
 
 from app.domain import DomainError
 from app.services import ServicioCategorias, ServicioProductos
-from config import ASSETS_DIR
 
 from .. import effects, theme
 from ..dialogs import confirmar_accion, pedir_texto
+from ..imagenes_remotas import ruta_imagen_producto
 from ..surfaces import Pildora, Superficie
 from ..widgets import Boton, ScrollableFrame
 from .base import Pantalla, encabezado
@@ -94,7 +94,9 @@ class TarjetaCategoria(Superficie):
                 )
                 foto = ImageTk.PhotoImage(
                     effects.miniatura(
-                        ASSETS_DIR / relativa, (self.ANCHO_MINI, self.ANCHO_MINI), radio=10
+                        ruta_imagen_producto(relativa),
+                        (self.ANCHO_MINI, self.ANCHO_MINI),
+                        radio=10,
                     )
                 )
                 self._fotos.append(foto)

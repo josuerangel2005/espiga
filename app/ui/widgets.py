@@ -15,6 +15,7 @@ from PIL import Image, ImageTk
 from config import ASSETS_DIR
 
 from . import effects, surfaces, theme
+from .imagenes_remotas import ruta_imagen_producto
 from .motion import Animador
 
 PLACEHOLDER = ASSETS_DIR / "img/productos/placeholder.svg"
@@ -37,8 +38,8 @@ class ImagenCache:
             return self._cache[key]
         if not relativa:
             return None
-        path = self.base / relativa
-        if not path.is_file() or path.suffix.lower() == ".svg":
+        path = ruta_imagen_producto(relativa)
+        if path is None or not path.is_file() or path.suffix.lower() == ".svg":
             return None
         try:
             with Image.open(path) as image:

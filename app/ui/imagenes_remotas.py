@@ -16,16 +16,47 @@ from urllib.request import urlopen
 
 from PIL import Image
 
+from config import ASSETS_DIR
+
 logger = logging.getLogger(__name__)
 
 TIMEOUT_SEGUNDOS = 5
 MAX_BYTES = 5 * 1024 * 1024
 EXTENSIONES = {".png", ".jpg", ".jpeg", ".webp"}
+CACHE_DIR = ASSETS_DIR / "img/productos/uploads/cache"
+
+# URLs that already failed once. Retrying them on every repaint would freeze the
+# UI while the timeout expires, so they fall back to the placeholder this session.
+_FALLOS: set[str] = set()
 
 
 def es_url(fuente: object) -> bool:
     texto = str(fuente or "").strip().lower()
     return texto.startswith("https://") or texto.startswith("http://")
+
+
+def ruta_imagen_producto(
+    valor: object, cache_dir: str | Path | None = None
+) -> Path | None:
+    """Resolve ``Producto.imagen`` to a local path or ``None``.
+
+    Relative values map to ``ASSETS_DIR``. Remote URLs are downloaded once into
+    ``cache_dir`` (the shared cache by default); a failed download returns
+    ``None`` and is remembered for the rest of the session.
+    """
+    if valor is None:
+        return None
+    texto = str(valor).strip()
+    if not texto:
+        return None
+    if not es_url(texto):
+        return ASSETS_DIR / texto
+    if texto in _FALLOS:
+        return None
+    ruta = resolver_imagen_local(texto, cache_dir or CACHE_DIR)
+    if ruta is None:
+        _FALLOS.add(texto)
+    return ruta
 
 
 def resolver_imagen_local(

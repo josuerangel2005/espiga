@@ -38,6 +38,7 @@ from .imagenes import (
     guardar_imagen,
 )
 from .inventario import ServicioInventario
+from .migracion_imagenes import ResumenMigracion, migrar_imagenes_productos
 from .panel import (
     PanelVista,
     ServicioPanel,
@@ -86,6 +87,7 @@ __all__ = [
     "ProductoVendido",
     "ProductoVista",
     "ResultadoAlmacenamiento",
+    "ResumenMigracion",
     "ServicioAutenticacion",
     "ServicioCaja",
     "ServicioCarrito",
@@ -114,6 +116,7 @@ __all__ = [
     "guardar_imagen",
     "inicio_periodo",
     "limpiar",
+    "migrar_imagenes_productos",
     "movimiento_a_vista",
     "normalizar_correo",
     "password_valida",

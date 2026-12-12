@@ -20,7 +20,7 @@ from config import ASSETS_DIR
 
 from .. import effects, theme
 from ..dialogs import confirmar_accion
-from ..imagenes_remotas import es_url, resolver_imagen_local
+from ..imagenes_remotas import ruta_imagen_producto
 from ..surfaces import Superficie
 from ..widgets import AreaTexto, Boton, Campo, DialogoBase, Selector, Tabla
 from .base import Pantalla, encabezado
@@ -45,10 +45,9 @@ class TablaConMiniaturas(Tabla):
         self._fotos.clear()
         for iid in self.tree.get_children(""):
             relativa = self.rutas.get(iid, "")
-            if relativa and es_url(relativa):
-                fuente = resolver_imagen_local(relativa, self.cache_dir)
-            else:
-                fuente = (ASSETS_DIR / relativa) if relativa else None
+            fuente = (
+                ruta_imagen_producto(relativa, self.cache_dir) if relativa else None
+            )
             foto = ImageTk.PhotoImage(effects.miniatura(fuente, self.TAM, radio=8))
             self._fotos[iid] = foto
             self.tree.item(iid, image=foto)
@@ -165,11 +164,7 @@ class ProductoDialogo(DialogoBase):
         if self.imagen_origen:
             return self.imagen_origen
         if self.producto and self.producto.imagen:
-            if es_url(self.producto.imagen):
-                return resolver_imagen_local(
-                    self.producto.imagen, self._cache_dir()
-                )
-            return ASSETS_DIR / self.producto.imagen
+            return ruta_imagen_producto(self.producto.imagen, self._cache_dir())
         return None
 
     def _cache_dir(self) -> Path:
