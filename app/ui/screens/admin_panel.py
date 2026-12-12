@@ -11,9 +11,9 @@ from PIL import ImageTk
 from app.domain import DomainError
 from app.services import ServicioPanel, formatear_moneda, guardar_csv
 from app.services.respaldo import ServicioRespaldo
-from config import ASSETS_DIR
 
 from .. import effects, theme
+from ..imagenes_remotas import ruta_imagen_producto
 from ..charts import GraficaBarrasRedondeadas, GraficaTendencia
 from ..motion import Animador, interpolar_color
 from ..surfaces import Pildora, Superficie, TarjetaKpi
@@ -284,7 +284,7 @@ class AdminPanelScreen(Pantalla):
             lienzo = tk.Canvas(
                 fila, width=36, height=36, bg=theme.SURFACE, highlightthickness=0, bd=0
             )
-            fuente = ASSETS_DIR / producto.imagen if producto.imagen else None
+            fuente = ruta_imagen_producto(producto.imagen)
             foto = ImageTk.PhotoImage(effects.miniatura(fuente, (36, 36), radio=9))
             fila._foto = foto  # keep a reference so it is not garbage collected
             lienzo.create_image(0, 0, anchor="nw", image=foto)

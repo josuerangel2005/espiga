@@ -44,6 +44,16 @@ DATABASE_URL=sqlite:///demo.db python seed.py --demo
 
 Los productos usan fotografías reales de Wikimedia Commons. Las atribuciones y licencias están en [`assets/img/productos/CREDITS.md`](assets/img/productos/CREDITS.md).
 
+### Imágenes de productos en Cloudinary
+
+Con Cloudinary configurado, la siembra sube las imágenes locales del catálogo y guarda la URL segura en `Producto.imagen`. Para subir las imágenes de una base que ya existe, sin volver a sembrar:
+
+```bash
+python seed.py --subir-imagenes
+```
+
+La migración es idempotente: omite los productos que ya tienen una URL y solo sube una vez cada archivo compartido. También se ejecuta automáticamente al final de `python seed.py` (con o sin `--demo`) cuando Cloudinary está configurado. Si el almacenamiento es local, no sube nada y lo indica. Las miniaturas de las URL se descargan una sola vez a `assets/img/productos/uploads/cache/`.
+
 ## Funcionalidades
 
 ### Panel
@@ -124,6 +134,9 @@ Variables disponibles en `.env`:
 | `ADMIN_EMAIL` | Correo del administrador sembrado (por defecto `admin@example.com`). |
 | `ADMIN_PASSWORD` | Contraseña del administrador sembrado. |
 | `ALLOW_DEV_SEED_PASSWORD` | `1` permite `admin123` cuando no hay `ADMIN_PASSWORD`. |
+| `CLOUDINARY_URL` | URL de Cloudinary (`cloudinary://api_key:api_secret@cloud_name`). Al configurarla, las imágenes se suben a Cloudinary. |
+| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Alternativa a `CLOUDINARY_URL` para configurar Cloudinary por partes. |
+| `CLOUDINARY_FOLDER` | Carpeta base en Cloudinary (por defecto `espiga`). |
 
 ## Pruebas
 

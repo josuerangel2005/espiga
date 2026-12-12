@@ -25,6 +25,12 @@ from app.domain import (
     Venta,
 )
 from app.infrastructure.database import Database
+from app.services import (
+    AlmacenamientoLocal,
+    ResumenMigracion,
+    crear_almacenamiento,
+    migrar_imagenes_productos,
+)
 
 _DEFAULT_ADMIN_EMAIL = "admin@example.com"
 _DEMO_ADMIN = ("María López", "maria@example.com")
@@ -140,7 +146,41 @@ def seed(
         )
         if demo:
             _seed_demo(session, config, admin, entries, now)
+        almacen = crear_almacenamiento(config)
+        if not isinstance(almacen, AlmacenamientoLocal):
+            resumen = migrar_imagenes_productos(
+                session, config, almacenamiento=almacen
+            )
+            print(_texto_resumen(resumen))
     return database
+
+
+def _texto_resumen(resumen: ResumenMigracion) -> str:
+    partes = [
+        f"Imágenes subidas: {resumen.subidas}.",
+        f"Omitidas: {resumen.omitidas}.",
+    ]
+    if resumen.errores:
+        partes.append("Errores: " + "; ".join(resumen.errores))
+    if resumen.mensaje:
+        partes.append(resumen.mensaje)
+    return " ".join(partes)
+
+
+def subir_imagenes(
+    config: Config | None = None, database: Database | None = None
+) -> ResumenMigracion:
+    """Upload existing local product images and store their remote URLs."""
+    config = config or Config.from_env()
+    database = database or Database(config.database_url)
+    database.create_all()
+    with database.session() as session:
+        almacen = crear_almacenamiento(config)
+        resumen = migrar_imagenes_productos(
+            session, config, almacenamiento=almacen
+        )
+    print(_texto_resumen(resumen))
+    return resumen
 
 
 def _ensure_admin(session, config: Config) -> Usuario:
@@ -524,5 +564,13 @@ if __name__ == "__main__":
         action="store_true",
         help="Also seed a deterministic 90-day demo history.",
     )
+    parser.add_argument(
+        "--subir-imagenes",
+        action="store_true",
+        help="Only upload existing local product images to Cloudinary.",
+    )
     args = parser.parse_args()
-    seed(demo=args.demo)
+    if args.subir_imagenes:
+        subir_imagenes()
+    else:
+        seed(demo=args.demo)

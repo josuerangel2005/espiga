@@ -12,11 +12,10 @@ from tkinter import ttk
 
 from PIL import Image, ImageTk
 
-from config import ASSETS_DIR
-
 from app.services.validacion import formatear_moneda
 
 from .. import effects, theme
+from ..imagenes_remotas import ruta_imagen_producto
 from ..motion import Animador
 from ..surfaces import Pildora, Superficie
 from ..widgets import Boton, ScrollableFrame, Stepper
@@ -33,10 +32,8 @@ _ROJO_FONDO = "#FBE3E3"
 
 
 def _ruta_imagen(imagen: str):
-    if not imagen:
-        return None
-    ruta = ASSETS_DIR / imagen
-    if not ruta.is_file() or ruta.suffix.lower() == ".svg":
+    ruta = ruta_imagen_producto(imagen)
+    if ruta is None or not ruta.is_file() or ruta.suffix.lower() == ".svg":
         return None
     return ruta
 

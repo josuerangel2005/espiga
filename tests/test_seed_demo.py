@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from pathlib import Path
 
 from config import ASSETS_DIR, Config
 from app.domain import (
@@ -11,8 +12,13 @@ from app.domain import (
     Usuario,
     Venta,
 )
-from app.services import GeneradorReportes, ServicioCaja, ServicioPanel
-from seed import seed
+from app.services import (
+    GeneradorReportes,
+    ResultadoAlmacenamiento,
+    ServicioCaja,
+    ServicioPanel,
+)
+from seed import seed, subir_imagenes
 
 # Fixed "local" reference so the demo history is deterministic in tests.
 BOGOTA = timezone(timedelta(hours=-5))
@@ -167,3 +173,35 @@ def test_base_seed_counts_unchanged(db):
         assert session.query(MovimientoInventario).count() == 12
         assert session.query(Venta).count() == 0
         assert session.query(CierreCaja).count() == 0
+
+
+class _AlmacenamientoFalso:
+    def guardar(self, local_path, *, carpeta, tipo):
+        ruta = Path(local_path)
+        return ResultadoAlmacenamiento(
+            ruta_local=ruta, url_remota=f"https://cdn.example/{ruta.name}"
+        )
+
+
+def test_seed_con_cloudinary_migra_las_imagenes(db, monkeypatch):
+    monkeypatch.setattr("seed.crear_almacenamiento", lambda config: _AlmacenamientoFalso())
+
+    seed(Config.from_env(testing=True), db)
+
+    with db.session() as session:
+        productos = session.query(Producto).all()
+        assert len(productos) == 12
+        for producto in productos:
+            assert producto.imagen.startswith("https://cdn.example/")
+
+
+def test_subir_imagenes_migra_solo_la_base_existente(db, monkeypatch):
+    seed(Config.from_env(testing=True), db)
+    monkeypatch.setattr("seed.crear_almacenamiento", lambda config: _AlmacenamientoFalso())
+
+    resumen = subir_imagenes(Config.from_env(testing=True), db)
+
+    assert resumen.subidas == 12
+    with db.session() as session:
+        for producto in session.query(Producto).all():
+            assert producto.imagen.startswith("https://cdn.example/")
