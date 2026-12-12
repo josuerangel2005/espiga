@@ -17,9 +17,9 @@ class Categoria(Base):
     productos = relationship("Producto", back_populates="categoria")
 
 
-# [POO] Entidad que encapsula sus propias reglas: CheckConstraint declara la
-# integridad a nivel de base de datos y los métodos validan y modifican su
-# estado (esta_disponible, actualizar_stock) en lugar de tocar los campos.
+# [POO] Entidad que reúne datos y reglas: CheckConstraint declara la integridad
+# en la base de datos, y esta_disponible() y actualizar_stock() concentran el
+# comportamiento del stock. Los atributos siguen siendo públicos (ORM).
 class Producto(Base):
     __tablename__ = "productos"
     __table_args__ = (

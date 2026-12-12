@@ -42,8 +42,9 @@ class ServicioCarrito:
     def vaciar(self) -> None:
         self.carrito.vaciar()
 
-    # [Funcional] Construye la vista con generadores y sum() para totalizar; el
-    # servicio sigue siendo POO, pero usa estilo funcional en el cálculo.
+    # [Funcional] Los totales se calculan con sum() y generadores, sin acumuladores
+    # mutables. Las líneas se arman con un bucle for y consultas a la sesión, así
+    # que el método no es una función pura.
     def vista(self) -> CarritoVista:
         lineas: list[LineaCarritoVista] = []
         for item in self.carrito.items:

@@ -112,8 +112,8 @@ def escala_dinero(valor_max: float, divisiones: int = 4) -> tuple[float, ...]:
     return tuple(paso * indice for indice in range(divisiones))
 
 
-# [POO] Widget que hereda de tk.Canvas y encapsula su estado de dibujo; se
-# redibuja solo cuando cambia de tamaño.
+# [POO] Widget que hereda de tk.Canvas y encapsula sus datos y su dibujo: se
+# redibuja al recibir datos nuevos o al cambiar de tamaño.
 class GraficaBarras(tk.Canvas):
     """Horizontal bar chart that redraws itself when resized."""
 

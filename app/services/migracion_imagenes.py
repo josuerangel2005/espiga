@@ -34,8 +34,9 @@ _TEXTO_ALMACENAMIENTO_LOCAL = (
 )
 
 
-# [Funcional] Dataclass inmutable (frozen) que resume el resultado de la
-# migración de imágenes.
+# [Funcional] Dataclass frozen que resume el resultado de la migración: sus
+# campos no se pueden reasignar. La inmutabilidad es superficial, porque
+# `errores` es una lista y su contenido sí podría modificarse.
 @dataclass(frozen=True, slots=True)
 class ResumenMigracion:
     """Outcome of a migration run."""

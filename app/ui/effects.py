@@ -35,8 +35,9 @@ __all__ = [
 ]
 
 
-# [Funcional] Módulo de funciones puras: cada builder devuelve una imagen PIL o un
-# número y no importa Tkinter, así que se puede probar sin pantalla y reutilizar.
+# [Funcional] Casi todo el módulo son funciones puras: reciben datos y devuelven
+# una imagen PIL o un número, sin importar Tkinter, así que se prueban sin
+# pantalla. La excepción es miniatura(), que lee un archivo del disco.
 def elegir_tamano_ajustado(
     *,
     ancho_disponible: float,
