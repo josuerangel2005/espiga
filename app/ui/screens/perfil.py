@@ -13,6 +13,8 @@ from ..widgets import Badge, Boton, Campo, Tarjeta, Tooltip
 from .base import Pantalla, encabezado
 
 
+# [POO] Pantalla que hereda de Pantalla y permite editar los datos y la contraseña
+# del usuario autenticado a través del servicio de autenticación.
 class PerfilScreen(Pantalla):
     def __init__(self, master, app, **kwargs) -> None:
         self.usuario = None

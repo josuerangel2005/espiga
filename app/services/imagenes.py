@@ -11,6 +11,8 @@ MAX_IMAGE_DIMENSION = 4000
 IMAGE_FORMATS = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".webp": "WEBP"}
 
 
+# [Funcional] Apoyo de estilo funcional con efectos secundarios: valida la imagen
+# y escribe el archivo en disco, por lo que no es una función pura.
 def guardar_imagen(origen: str | Path, directory: str | Path) -> str | None:
     """Validate an image file, strip its metadata and store it with a random name."""
     if origen is None:

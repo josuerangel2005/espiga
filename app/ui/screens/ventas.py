@@ -22,6 +22,8 @@ ESTADOS = {
 }
 
 
+# [Funcional] Función pura que convierte el texto dd/mm/aaaa en fecha o lanza
+# DomainError si no es válida.
 def _parsear_fecha(valor: str, etiqueta: str) -> date | None:
     """Parse a local ``dd/mm/aaaa`` date, returning ``None`` when empty."""
     texto = (valor or "").strip()
@@ -35,6 +37,8 @@ def _parsear_fecha(valor: str, etiqueta: str) -> date | None:
         ) from error
 
 
+# [POO] Pantalla que hereda de Pantalla y muestra el historial, el detalle y la
+# anulación de ventas usando el servicio de ventas.
 class VentasScreen(Pantalla):
     def __init__(self, master, app, **kwargs) -> None:
         super().__init__(master, app, **kwargs)

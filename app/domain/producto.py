@@ -8,6 +8,7 @@ from app.infrastructure.database import Base
 from .errors import DomainError
 
 
+# [POO] Entidad ORM (hereda de Base) con relación uno-a-muchos hacia Producto.
 class Categoria(Base):
     __tablename__ = "categorias"
 
@@ -16,6 +17,9 @@ class Categoria(Base):
     productos = relationship("Producto", back_populates="categoria")
 
 
+# [POO] Entidad que reúne datos y reglas: CheckConstraint declara la integridad
+# en la base de datos, y esta_disponible() y actualizar_stock() concentran el
+# comportamiento del stock. Los atributos siguen siendo públicos (ORM).
 class Producto(Base):
     __tablename__ = "productos"
     __table_args__ = (

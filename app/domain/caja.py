@@ -9,6 +9,8 @@ from app.infrastructure.database import Base
 from .usuario import utcnow_naive
 
 
+# [POO] Entidad ORM que hereda de Base: representa un arqueo de caja como una
+# "foto" persistente (solo columnas mapeadas, con su relación a Usuario).
 class CierreCaja(Base):
     """Snapshot of the cash register at the moment a shift is closed."""
 

@@ -25,6 +25,8 @@ from app.services.factura_xml import generar_xml
 logger = logging.getLogger(__name__)
 
 
+# [Funcional] Dataclass inmutable (frozen) con una property de solo lectura que
+# formatea el número de factura.
 @dataclass(frozen=True, slots=True)
 class FacturaVista:
     id: int
@@ -56,6 +58,8 @@ def factura_a_vista(factura: Factura) -> FacturaVista:
     )
 
 
+# [Funcional] Apoyo de estilo funcional con efectos secundarios: abre el archivo
+# con la aplicación del sistema operativo, así que no se considera pura.
 def abrir_archivo(ruta: str | Path) -> bool:
     """Open a file with the operating system's default application."""
     ruta = Path(ruta)
@@ -77,6 +81,8 @@ def abrir_archivo(ruta: str | Path) -> bool:
         return False
 
 
+# [POO] Servicio que recibe la sesión y el puerto de almacenamiento inyectados;
+# genera y sube los archivos de la factura apoyándose en funciones de generación.
 class ServicioFacturacion:
     """Create and regenerate the invoice PDF/XML for a sale."""
 

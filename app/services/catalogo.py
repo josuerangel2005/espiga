@@ -5,6 +5,8 @@ from app.domain import Categoria, DomainError, Producto
 
 from .dto import CategoriaVista, ProductoVista, producto_a_vista
 
+# [Funcional] Diccionario de configuración (orden -> expresión SQL): un mapeo de
+# datos sin lógica condicional encadenada.
 ORDENES = {
     "nombre": Producto.nombre.asc(),
     "precio_asc": Producto.precio.asc(),
@@ -16,6 +18,8 @@ def _categoria_a_vista(categoria: Categoria, productos: int = 0) -> CategoriaVis
     return CategoriaVista(id=categoria.id, nombre=categoria.nombre, productos=productos)
 
 
+# [POO] Servicio con la sesión inyectada que construye las consultas de catálogo
+# y devuelve DTOs; las comprensiones de listas aportan un estilo funcional.
 class ServicioCatalogo:
     def __init__(self, session: Session) -> None:
         self.session = session

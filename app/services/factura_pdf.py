@@ -105,6 +105,8 @@ _NOTA = ParagraphStyle(
 )
 
 
+# [Funcional] Helpers puros de render: _texto escapa el texto para el mini-HTML
+# de ReportLab y _desglose reparte base/IVA/total, sin efectos secundarios.
 def _texto(valor: str) -> str:
     """Escape a value for ReportLab's mini-HTML paragraphs."""
     return (
@@ -127,6 +129,8 @@ def _desglose(venta: VentaVista, porcentaje: Decimal) -> tuple[Decimal, Decimal,
     return base, iva, total
 
 
+# [Funcional] Construye la marca como gráfico vectorial combinando piezas; es de
+# estilo funcional (composición) aunque crea objetos ReportLab.
 def _marca_logo(tamano: float = 17 * mm) -> Drawing:
     """Draw the brand mark: a rounded accent square with a white wheat sprig.
 
@@ -347,6 +351,8 @@ def _pie(canvas, doc, venta: VentaVista, config) -> None:
     canvas.restoreState()
 
 
+# [Funcional] Compone la historia de la factura llamando a los constructores y
+# escribe el PDF (efecto secundario), así que no es una función pura.
 def generar_pdf(
     destino: str | Path,
     venta: VentaVista,

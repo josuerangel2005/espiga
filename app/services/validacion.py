@@ -10,6 +10,9 @@ PHONE_RE = re.compile(r"\+?[0-9 ()-]+")
 MIN_PASSWORD_LENGTH = 8
 
 
+# [Funcional] Todo el módulo son funciones puras de validación y formato: reciben
+# un valor y devuelven uno nuevo (o lanzan DomainError), sin tocar base de datos
+# ni interfaz, por lo que son reutilizables y fáciles de probar.
 def limpiar(valor: object, maximo: int, *, campo: str = "El campo") -> str:
     """Trim a text value and enforce a maximum length."""
     texto = valor if isinstance(valor, str) else ""

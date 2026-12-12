@@ -14,6 +14,8 @@ from app.domain import (
 )
 
 
+# [Funcional] View models inmutables (frozen slots) y funciones puras que mapean
+# entidades a DTOs sin efectos secundarios: la UI recibe copias de solo lectura.
 @dataclass(frozen=True, slots=True)
 class UsuarioVista:
     id: int

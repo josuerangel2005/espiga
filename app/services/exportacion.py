@@ -13,6 +13,8 @@ HEADERS = ("Venta", "Fecha", "Estado", "Método de pago", "Vendedor", "Total")
 TOP_HEADERS = ("Producto más vendido", "Unidades", "Ingresos")
 
 
+# [Funcional] Función pura que neutraliza la inyección de fórmulas en celdas CSV,
+# sin efectos secundarios.
 def _csv_cell(value: object) -> str:
     texto = "" if value is None else str(value)
     first = next((char for char in texto if char not in ("\t", "\r", " ")), "")
@@ -21,6 +23,8 @@ def _csv_cell(value: object) -> str:
     return texto
 
 
+# [Funcional] Ensambla el CSV con estilo funcional (writer + comprensiones), pero
+# lee de la base de datos, así que no es una función pura.
 def generar_csv(session: Session, periodo: str = "mes") -> str:
     desde = inicio_periodo(periodo)
     ventas = session.scalars(

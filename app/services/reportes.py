@@ -11,6 +11,7 @@ from app.domain.usuario import utcnow_naive
 from .ventas import _rango_del_dia
 
 
+# [Funcional] Dataclasses inmutables (frozen) para los resultados de reportes.
 @dataclass(frozen=True, slots=True)
 class ProductoVendido:
     nombre: str
@@ -29,6 +30,8 @@ def _valor_enum(valor: object) -> str:
     return valor.value if hasattr(valor, "value") else str(valor)
 
 
+# [Funcional] Función casi pura de cálculo de fechas: permite pasar `now` para
+# probarla sin depender del reloj y no toca base de datos.
 def inicio_periodo(periodo: str, now: datetime | None = None) -> datetime:
     if periodo not in {"dia", "semana", "mes"}:
         raise DomainError("El periodo no es válido.")
@@ -45,6 +48,8 @@ def inicio_periodo(periodo: str, now: datetime | None = None) -> datetime:
     return actual.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
+# [POO] Servicio con la sesión inyectada que calcula reportes con agregaciones
+# SQL y devuelve dataclasses inmutables.
 class GeneradorReportes:
     def __init__(self, session: Session) -> None:
         self.session = session

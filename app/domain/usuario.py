@@ -13,6 +13,9 @@ def utcnow_naive() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
+# [POO] Entidad que encapsula el estado de la contraseña en un atributo privado
+# (_password_hash) y expone métodos para fijarla, verificarla y cambiarla, en
+# lugar de manipular el hash desde fuera.
 class Usuario(Base):
     __tablename__ = "usuarios"
 

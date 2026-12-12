@@ -19,6 +19,8 @@ from .base import Pantalla, encabezado
 from .caja_widgets import ListaVenta, RejillaProductos
 
 
+# [POO] Diálogo que hereda de DialogoBase y muestra el recibo de la venta, con
+# acciones para generar el PDF o guardar el XML.
 class ReciboDialogo(DialogoBase):
     """Receipt shown after a sale is registered."""
 
@@ -125,6 +127,8 @@ class ReciboDialogo(DialogoBase):
         self.master.app.notificar("XML guardado.", "ok")
 
 
+# [POO] Pantalla que hereda de Pantalla y coordina catálogo, carrito y cobro,
+# apoyándose en los servicios de ventas y carrito.
 class CajaScreen(Pantalla):
     """Sell products: search the catalog, build a cart and charge in cash."""
 

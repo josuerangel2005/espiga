@@ -7,6 +7,8 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 
+# [POO] Clase base declarativa de SQLAlchemy: de ella heredan todas las
+# entidades ORM, lo que aporta el mapeo y la metadata compartida.
 class Base(DeclarativeBase):
     """Declarative base shared by every mapped entity."""
 
@@ -17,6 +19,8 @@ def _enable_sqlite_foreign_keys(dbapi_connection, _record) -> None:
     cursor.close()
 
 
+# [POO] Clase que encapsula el motor y la fábrica de sesiones; actúa como
+# frontera de composición e inyección para el resto de la aplicación.
 class Database:
     """Owns the engine and hands out short-lived sessions."""
 
@@ -41,6 +45,9 @@ class Database:
     def drop_all(self) -> None:
         Base.metadata.drop_all(self.engine)
 
+    # [Funcional] session() es un generador con @contextmanager: cede la sesión
+    # y garantiza commit/rollback limpiamente, un patrón funcional de manejo de
+    # recursos dentro de una clase POO.
     @contextmanager
     def session(self) -> Iterator[Session]:
         session = self._session_factory()

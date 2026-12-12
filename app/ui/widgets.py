@@ -25,6 +25,8 @@ def _color_fondo(estilo: str) -> str:
     return theme.SURFACE if estilo.startswith("Card") or estilo == "Alt.TFrame" else theme.BG
 
 
+# [POO] Clase que encapsula el diccionario de caché de miniaturas para que Tk
+# mantenga vivas las referencias de las imágenes.
 class ImagenCache:
     """Load and cache product thumbnails so Tk keeps the references alive."""
 
@@ -143,6 +145,8 @@ class Tarjeta(ttk.Frame):
         self._lienzo.create_image(0, 0, image=self._imagen, anchor="nw")
 
 
+# [POO] Botón que hereda de CTkButton y traduce los nombres de estilo ttk a la
+# configuración de CustomTkinter, con animación de color al pasar el cursor.
 class Boton(ctk.CTkButton):
     """CustomTkinter button that understands the existing ttk style names."""
 
@@ -670,6 +674,8 @@ class Tabla(ctk.CTkFrame):
         return seleccion[0] if seleccion else None
 
 
+# [Funcional] Función pura que deriva una clave ordenable (fecha o número) a partir
+# del texto de una celda, para usar con sorted(key=...).
 def _clave_orden(valor) -> tuple:
     texto = str(valor).strip()
     for formato in ("%d/%m/%Y %H:%M", "%d/%m/%Y"):
@@ -831,6 +837,8 @@ def etiqueta_estado(master, estado: str) -> surfaces.Pildora:
     )
 
 
+# [POO] Ventana modal base que hereda de CTkToplevel y expone botón primario y
+# secundario; los diálogos concretos la extienden.
 class DialogoBase(ctk.CTkToplevel):
     """Modal window with a rounded white body and a right-aligned footer."""
 

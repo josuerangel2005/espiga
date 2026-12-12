@@ -26,6 +26,8 @@ from .validacion import decimal_no_negativo, entero_positivo, limpiar
 logger = logging.getLogger(__name__)
 
 
+# [Funcional] Transformación casi pura: convierte una fecha en el rango UTC de su
+# día sin tocar base de datos ni interfaz, por lo que es fácil de probar.
 def _rango_del_dia(valor: date | datetime) -> tuple[date, datetime, datetime]:
     """Return the local day and its inclusive [start, end) range as naive UTC."""
     if isinstance(valor, datetime):
@@ -43,11 +45,16 @@ def _rango_del_dia(valor: date | datetime) -> tuple[date, datetime, datetime]:
     return dia, inicio, fin
 
 
+# [Funcional] Función pura que escapa los comodines de LIKE para que el texto
+# del usuario se compare de forma literal.
 def _escapar_like(termino: str) -> str:
     """Escape SQL LIKE wildcards so user text is matched literally."""
     return termino.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+# [POO] Servicio que orquesta el caso de uso completo con dependencias inyectadas
+# (sesión, config, almacenamiento) y coordina entidades del dominio dentro de una
+# transacción.
 class ServicioVentas:
     def __init__(self, session: Session, *, config=None, almacenamiento=None) -> None:
         self.session = session
@@ -82,6 +89,8 @@ class ServicioVentas:
         )
         self.session.add(venta)
         try:
+            # [Funcional] sorted() con una lambda de clave ordena las líneas de
+            # forma estable antes de aplicar los UPDATE condicionales.
             for item in sorted(carrito.items, key=lambda linea: linea.producto_id):
                 cantidad = entero_positivo(item.cantidad, campo="La cantidad")
                 checkout = (

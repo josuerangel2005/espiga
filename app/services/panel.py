@@ -12,6 +12,8 @@ from .dto import ProductoVista, VentaResumenVista, venta_resumen
 from .reportes import GeneradorReportes, ProductoVendido, VentaDia
 
 
+# [Funcional] Dataclass inmutable (frozen) que agrega en un solo valor de solo
+# lectura el resumen del panel que consume la interfaz.
 @dataclass(frozen=True, slots=True)
 class PanelVista:
     ventas_dia: Decimal
@@ -29,6 +31,8 @@ class PanelVista:
     ventas_por_dia: tuple[VentaDia, ...] = ()
 
 
+# [POO] Servicio que compone otros servicios (reportes y productos) y la sesión
+# inyectada para armar el resumen del panel.
 class ServicioPanel:
     def __init__(self, session: Session, uploads_dir: Path) -> None:
         self.session = session
@@ -60,6 +64,8 @@ class ServicioPanel:
         )
 
 
+# [Funcional] Construye tuplas de etiquetas y valores con comprensiones; es de
+# estilo funcional, aunque lee de la base de datos (no es pura).
 def productos_para_grafica(session: Session, top: int = 5) -> tuple[tuple[str, ...], tuple[int, ...]]:
     productos = GeneradorReportes(session).productos_mas_vendidos(top)
     return (

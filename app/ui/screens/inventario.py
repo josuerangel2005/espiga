@@ -13,6 +13,8 @@ from ..widgets import Boton, Campo, DialogoBase, Selector, Tabla
 from .base import Pantalla, encabezado
 
 
+# [POO] Diálogo que hereda de DialogoBase y valida el nuevo stock antes de llamar
+# al servicio de inventario.
 class AjusteStockDialogo(DialogoBase):
     def __init__(self, master, app, producto) -> None:
         super().__init__(master, "Ajustar stock", ancho=500, alto=350)
@@ -129,6 +131,8 @@ class EntradaMercanciaDialogo(DialogoBase):
         self.destroy()
 
 
+# [POO] Tabla que hereda de Tabla y sobrescribe el tinte de filas: los movimientos
+# nunca se colorean para no ocultar las excepciones reales.
 class TablaMovimientos(Tabla):
     """Movement table that never tints rows.
 
@@ -140,6 +144,8 @@ class TablaMovimientos(Tabla):
         return None
 
 
+# [POO] Pantalla que hereda de Pantalla y combina el listado de productos con su
+# historial de movimientos.
 class InventarioScreen(Pantalla):
     def __init__(self, master, app, **kwargs) -> None:
         super().__init__(master, app, **kwargs)

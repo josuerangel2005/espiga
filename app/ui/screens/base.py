@@ -8,6 +8,8 @@ from .. import theme
 from ..widgets import Tarjeta
 
 
+# [POO] Clase base de todas las pantallas: hereda de ttk.Frame y aporta el acceso
+# a la sesión de base de datos, de modo que las vistas concretas la extienden.
 class Pantalla(ttk.Frame):
     def __init__(self, master, app, **kwargs) -> None:
         kwargs.setdefault("padding", (28, 24))
@@ -18,6 +20,8 @@ class Pantalla(ttk.Frame):
         return self.app.db.session()
 
 
+# [Funcional] Helpers de composición que arman grupos de widgets y los devuelven;
+# son de estilo funcional, aunque crean objetos de Tk (no son puros).
 def encabezado(master, titulo: str, subtitulo: str = "") -> ttk.Frame:
     marco = ttk.Frame(master, style="TFrame")
     ttk.Label(marco, text=titulo, style="H2.TLabel").pack(anchor="w")

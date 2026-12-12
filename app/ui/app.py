@@ -28,6 +28,8 @@ ADMIN_SCREENS = {
 }
 
 
+# [POO] Ventana raíz que hereda de tk.Tk y compone sesión, caché de imágenes,
+# animadores y pantallas; centraliza la navegación entre vistas.
 class App(tk.Tk):
     def __init__(self, config_app: Config, database: Database) -> None:
         super().__init__()
@@ -318,6 +320,8 @@ class App(tk.Tk):
         # on top so it stays visible when navigating while it is showing.
         self.toast.lift()
 
+    # [Funcional] Fábrica basada en un diccionario de lambdas: cada entrada crea
+    # una pantalla bajo demanda (imports diferidos para evitar ciclos).
     def _fabricas(self):
         from .screens.admin_categorias import AdminCategoriasScreen
         from .screens.admin_panel import AdminPanelScreen

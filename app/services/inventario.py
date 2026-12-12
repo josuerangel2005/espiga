@@ -12,6 +12,8 @@ from .dto import MovimientoVista, ProductoVista, movimiento_a_vista, producto_a_
 from .validacion import entero_no_negativo, entero_positivo, limpiar, requerido
 
 
+# [POO] Servicio con la sesión inyectada que delega en la entidad Producto
+# (actualizar_stock) y registra los movimientos como entidades del dominio.
 class ServicioInventario:
     def __init__(self, session: Session) -> None:
         self.session = session

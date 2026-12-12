@@ -23,10 +23,14 @@ NOTA_SIN_VALIDEZ = (
 NIT_CONSUMIDOR_FINAL = "222222222222"
 
 
+# [Funcional] Helpers puros: _etiqueta compone el nombre con namespace, _monto
+# formatea el decimal y _desglose reparte impuestos, sin efectos secundarios.
 def _etiqueta(ns: str, nombre: str) -> str:
     return f"{{{ns}}}{nombre}"
 
 
+# [Funcional] Constructor de estilo funcional que añade un subelemento al árbol
+# XML; muta el elemento recibido, así que no es una función pura.
 def _agregar(padre: ET.Element, ns: str, nombre: str, texto: str | None = None, **atributos: str) -> ET.Element:
     elemento = ET.SubElement(padre, _etiqueta(ns, nombre), atributos)
     if texto is not None:
@@ -50,6 +54,8 @@ def _desglose(venta: VentaVista, porcentaje: Decimal) -> tuple[Decimal, Decimal,
     return base, iva, total
 
 
+# [Funcional] Arma el árbol XML con llamadas a los helpers y escribe el archivo
+# (efecto secundario); no es una función pura.
 def generar_xml(
     destino: str | Path,
     venta: VentaVista,

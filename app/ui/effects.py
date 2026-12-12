@@ -35,6 +35,9 @@ __all__ = [
 ]
 
 
+# [Funcional] Casi todo el módulo son funciones puras: reciben datos y devuelven
+# una imagen PIL o un número, sin importar Tkinter, así que se prueban sin
+# pantalla. La excepción es miniatura(), que lee un archivo del disco.
 def elegir_tamano_ajustado(
     *,
     ancho_disponible: float,

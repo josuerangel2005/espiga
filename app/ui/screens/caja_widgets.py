@@ -38,6 +38,8 @@ def _ruta_imagen(imagen: str):
     return ruta
 
 
+# [Funcional] Función pura que decide si un producto necesita píldora de stock
+# (solo para excepciones) y devuelve sus datos de color.
 def _estado_stock(producto) -> tuple[str, str, str] | None:
     """Pill data only for exceptions; healthy stock shows no pill."""
 
@@ -48,6 +50,8 @@ def _estado_stock(producto) -> tuple[str, str, str] | None:
     return None
 
 
+# [POO] Tarjeta que hereda de Superficie y encapsula la interacción de clic y los
+# estados de disponibilidad de un producto.
 class TarjetaCaja(Superficie):
     """Product card: rounded photo, name, price and stock pill.
 
@@ -229,6 +233,8 @@ class TarjetaCaja(Superficie):
         self._animador.cancelar()
 
 
+# [POO] Contenedor con estado propio que reacomoda las tarjetas en columnas según
+# el ancho disponible.
 class RejillaProductos(ttk.Frame):
     """Scrollable, responsive grid of :class:`TarjetaCaja`."""
 
