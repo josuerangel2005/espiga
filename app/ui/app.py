@@ -370,14 +370,14 @@ class App(tk.Tk):
                 pass
         self.toast_texto.configure(text=mensaje)
         self.toast_punto.configure(fg_color=colores.get(tipo, theme.ACCENT))
-        # Live inside the content area, below the top bar, 16 px from its edges.
-        # The slide starts flush with the content top (never over the bar).
-        self.toast.place(relx=1.0, x=-16, y=0, anchor="ne")
+        # Live inside the content area, above the footer. Anchoring the toast
+        # to the bottom edge keeps it clear of the screen header actions.
+        self.toast.place(relx=1.0, rely=1.0, x=-16, y=8, anchor="se")
         self.toast.lift()
         self._toast_animador.valor(
             lambda valor: self.toast.place_configure(y=valor),
-            0,
-            16,
+            8,
+            -16,
             duracion=theme.TOKENS.motion_base,
         )
         self._toast_after = self.after(4200, self._ocultar_toast)
@@ -386,8 +386,8 @@ class App(tk.Tk):
         self._toast_after = None
         self._toast_animador.valor(
             lambda valor: self.toast.place_configure(y=valor),
-            16,
-            0,
+            -16,
+            8,
             duracion=theme.TOKENS.motion_fast,
             on_done=self.toast.place_forget,
         )

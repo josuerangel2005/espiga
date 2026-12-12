@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 from sqlalchemy import delete, func, select
@@ -12,6 +13,7 @@ from app.domain import (
     TipoMovimiento,
 )
 
+from .almacenamiento import AlmacenamientoArchivos, AlmacenamientoLocal
 from .dto import CategoriaVista, ProductoVista, producto_a_vista
 from .imagenes import guardar_imagen
 from .validacion import (
@@ -21,6 +23,8 @@ from .validacion import (
     requerido,
 )
 
+logger = logging.getLogger(__name__)
+
 PLACEHOLDER = "img/productos/placeholder.svg"
 
 
@@ -29,9 +33,17 @@ def _categoria_a_vista(categoria: Categoria, productos: int = 0) -> CategoriaVis
 
 
 class ServicioProductos:
-    def __init__(self, session: Session, uploads_dir: Path) -> None:
+    def __init__(
+        self,
+        session: Session,
+        uploads_dir: Path,
+        *,
+        almacenamiento: AlmacenamientoArchivos | None = None,
+    ) -> None:
         self.session = session
         self.uploads_dir = uploads_dir
+        self.almacenamiento = almacenamiento or AlmacenamientoLocal()
+        self.ultimo_error_almacenamiento: str | None = None
 
     def listar(self) -> list[ProductoVista]:
         consulta = (
@@ -54,6 +66,7 @@ class ServicioProductos:
         imagen_origen: str | Path | None = None,
         usuario_id: int | None = None,
     ) -> ProductoVista:
+        self.ultimo_error_almacenamiento = None
         categoria = self._categoria(categoria_id)
         producto = Producto(
             nombre=requerido(nombre, 120, campo="El nombre"),
@@ -66,7 +79,7 @@ class ServicioProductos:
             imagen=PLACEHOLDER,
         )
         if imagen_origen is not None:
-            producto.imagen = guardar_imagen(str(imagen_origen), self.uploads_dir)
+            producto.imagen = self._procesar_imagen(str(imagen_origen))
         self.session.add(producto)
         try:
             self.session.flush()
@@ -101,6 +114,7 @@ class ServicioProductos:
         imagen_origen: str | Path | None = None,
         usuario_id: int | None = None,
     ) -> ProductoVista:
+        self.ultimo_error_almacenamiento = None
         producto = self._producto(producto_id)
         categoria = self._categoria(categoria_id)
         anterior = producto.stock
@@ -112,7 +126,7 @@ class ServicioProductos:
         producto.ingredientes = limpiar(ingredientes, 2000, campo="Los ingredientes")
         producto.activo = bool(activo)
         if imagen_origen is not None:
-            producto.imagen = guardar_imagen(str(imagen_origen), self.uploads_dir)
+            producto.imagen = self._procesar_imagen(str(imagen_origen))
         if producto.stock != anterior:
             self.session.add(
                 MovimientoInventario(
@@ -164,6 +178,25 @@ class ServicioProductos:
             .order_by(Producto.stock, Producto.nombre)
         )
         return [producto_a_vista(producto) for producto in self.session.scalars(consulta)]
+
+    def _procesar_imagen(self, origen: str) -> str | None:
+        """Store the image locally and upload it when remote storage is configured."""
+        relativa = guardar_imagen(origen, self.uploads_dir)
+        if relativa is None:
+            return None
+        archivo = Path(self.uploads_dir) / Path(relativa).name
+        resultado = self.almacenamiento.guardar(
+            archivo, carpeta="productos", tipo="image"
+        )
+        if resultado.error:
+            logger.warning(
+                "No se pudo subir la imagen %s a Cloudinary: %s",
+                archivo.name,
+                resultado.error,
+            )
+            self.ultimo_error_almacenamiento = resultado.error
+            return relativa
+        return resultado.url_remota or relativa
 
     def _producto(self, producto_id: int) -> Producto:
         if type(producto_id) is not int or producto_id <= 0:

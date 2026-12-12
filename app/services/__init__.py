@@ -1,4 +1,11 @@
 from .admin import ServicioCategorias, ServicioProductos
+from .almacenamiento import (
+    AlmacenamientoArchivos,
+    AlmacenamientoCloudinary,
+    AlmacenamientoLocal,
+    ResultadoAlmacenamiento,
+    crear_almacenamiento,
+)
 from .auth import ServicioAutenticacion
 from .caja import ServicioCaja
 from .carrito import ServicioCarrito
@@ -23,6 +30,7 @@ from .dto import (
     venta_resumen,
 )
 from .exportacion import HEADERS, TOP_HEADERS, generar_csv, guardar_csv
+from .facturacion import FacturaVista, ServicioFacturacion, abrir_archivo
 from .imagenes import (
     IMAGE_FORMATS,
     MAX_IMAGE_BYTES,
@@ -57,9 +65,13 @@ from .validacion import (
 from .ventas import ServicioVentas
 
 __all__ = [
+    "AlmacenamientoArchivos",
+    "AlmacenamientoCloudinary",
+    "AlmacenamientoLocal",
     "CarritoVista",
     "CategoriaVista",
     "CierreCajaVista",
+    "FacturaVista",
     "GeneradorReportes",
     "HEADERS",
     "IMAGE_FORMATS",
@@ -73,11 +85,13 @@ __all__ = [
     "PrevisualizacionCajaVista",
     "ProductoVendido",
     "ProductoVista",
+    "ResultadoAlmacenamiento",
     "ServicioAutenticacion",
     "ServicioCaja",
     "ServicioCarrito",
     "ServicioCatalogo",
     "ServicioCategorias",
+    "ServicioFacturacion",
     "ServicioInventario",
     "ServicioPanel",
     "ServicioProductos",
@@ -87,8 +101,10 @@ __all__ = [
     "VentaDia",
     "VentaResumenVista",
     "VentaVista",
+    "abrir_archivo",
     "cierre_a_vista",
     "confirmar_password",
+    "crear_almacenamiento",
     "decimal_no_negativo",
     "entero_no_negativo",
     "entero_positivo",

@@ -1,3 +1,4 @@
+import logging
 import sqlite3
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
@@ -21,6 +22,8 @@ from app.domain import (
 
 from .dto import VentaResumenVista, VentaVista, venta_a_vista, venta_resumen
 from .validacion import decimal_no_negativo, entero_positivo, limpiar
+
+logger = logging.getLogger(__name__)
 
 
 def _rango_del_dia(valor: date | datetime) -> tuple[date, datetime, datetime]:
@@ -46,8 +49,11 @@ def _escapar_like(termino: str) -> str:
 
 
 class ServicioVentas:
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session, *, config=None, almacenamiento=None) -> None:
         self.session = session
+        self.config = config
+        self.almacenamiento = almacenamiento
+        self.ultimo_error_factura: str | None = None
 
     def registrar(
         self,
@@ -128,7 +134,9 @@ class ServicioVentas:
         except Exception:
             self.session.rollback()
             raise
-        return self.obtener(venta.id)
+        vista = self.obtener(venta.id)
+        self._generar_factura(vista)
+        return vista
 
     def anular(self, venta_id: int, motivo: object, *, usuario_id: int | None = None) -> VentaVista:
         venta = self._entidad(venta_id)
@@ -159,7 +167,33 @@ class ServicioVentas:
         except Exception:
             self.session.rollback()
             raise
-        return self.obtener(venta.id)
+        vista = self.obtener(venta.id)
+        self._generar_factura(vista)
+        return vista
+
+    def _generar_factura(self, venta: VentaVista) -> None:
+        """Generate the invoice after the sale is committed; never undo the sale."""
+        if self.config is None:
+            return
+        self.ultimo_error_factura = None
+        try:
+            from .facturacion import ServicioFacturacion
+
+            servicio = ServicioFacturacion(
+                self.session,
+                config=self.config,
+                almacenamiento=self.almacenamiento,
+            )
+            servicio.generar(venta)
+            if servicio.ultimo_error:
+                self.ultimo_error_factura = servicio.ultimo_error
+        except Exception:
+            self.session.rollback()
+            self.ultimo_error_factura = (
+                f"No se pudo generar la factura de la venta #{venta.id}. "
+                "La venta quedó registrada."
+            )
+            logger.exception("No se pudo generar la factura de la venta %s", venta.id)
 
     def obtener(self, venta_id: int) -> VentaVista:
         venta = self._entidad(venta_id)

@@ -1,6 +1,7 @@
 import logging
 import os
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -27,6 +28,17 @@ def _database_url(raw: str | None) -> str:
     return raw
 
 
+def _porcentaje(raw: str | None) -> Decimal:
+    """Parse a tax percentage, falling back to zero on invalid input."""
+    texto = (raw or "").strip().replace("%", "").replace(",", ".")
+    try:
+        valor = Decimal(texto or "0")
+    except (InvalidOperation, ValueError):
+        logger.warning("FACTURA_IVA_PORCENTAJE inválido: %r; usando 0", raw)
+        return Decimal("0")
+    return valor if valor >= 0 else Decimal("0")
+
+
 @dataclass(frozen=True, slots=True)
 class Config:
     database_url: str
@@ -35,6 +47,17 @@ class Config:
     uploads_dir: Path = field(default_factory=lambda: ASSETS_DIR / "img/productos/uploads")
     allow_dev_seed_password: bool = True
     backups_dir: Path = field(default_factory=lambda: BASE_DIR / "respaldos")
+    cloudinary_url: str = ""
+    cloudinary_cloud_name: str = ""
+    cloudinary_api_key: str = ""
+    cloudinary_api_secret: str = ""
+    cloudinary_folder: str = "espiga"
+    facturas_dir: Path = field(default_factory=lambda: BASE_DIR / "facturas")
+    panaderia_nombre: str = "Espiga"
+    panaderia_nit: str = ""
+    panaderia_telefono: str = ""
+    factura_prefijo: str = "FE"
+    factura_iva_porcentaje: Decimal = field(default_factory=lambda: Decimal("0"))
 
     @classmethod
     def from_env(cls, *, testing: bool = False) -> "Config":
@@ -45,6 +68,7 @@ class Config:
                 uploads_dir=ASSETS_DIR / "img/productos/uploads",
                 allow_dev_seed_password=True,
             )
+        iva = _porcentaje(os.getenv("FACTURA_IVA_PORCENTAJE", "0"))
         return cls(
             database_url=_database_url(
                 os.getenv("SQLALCHEMY_DATABASE_URI") or os.getenv("DATABASE_URL")
@@ -53,4 +77,15 @@ class Config:
             horario=os.getenv("PANADERIA_HORARIO", ""),
             uploads_dir=ASSETS_DIR / "img/productos/uploads",
             allow_dev_seed_password=os.getenv("ALLOW_DEV_SEED_PASSWORD", "1") == "1",
+            cloudinary_url=os.getenv("CLOUDINARY_URL", "").strip(),
+            cloudinary_cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME", "").strip(),
+            cloudinary_api_key=os.getenv("CLOUDINARY_API_KEY", "").strip(),
+            cloudinary_api_secret=os.getenv("CLOUDINARY_API_SECRET", "").strip(),
+            cloudinary_folder=os.getenv("CLOUDINARY_FOLDER", "espiga").strip() or "espiga",
+            facturas_dir=Path(os.getenv("FACTURAS_DIR", "").strip() or BASE_DIR / "facturas"),
+            panaderia_nombre=os.getenv("PANADERIA_NOMBRE", "Espiga").strip() or "Espiga",
+            panaderia_nit=os.getenv("PANADERIA_NIT", "").strip(),
+            panaderia_telefono=os.getenv("PANADERIA_TELEFONO", "").strip(),
+            factura_prefijo=os.getenv("FACTURA_PREFIJO", "FE").strip() or "FE",
+            factura_iva_porcentaje=iva,
         )

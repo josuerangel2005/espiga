@@ -1,6 +1,7 @@
 from .caja import CierreCaja
 from .carrito import Carrito, ItemCarrito
 from .errors import DomainError
+from .factura import Factura
 from .inventario import MovimientoInventario, TipoMovimiento
 from .producto import Categoria, Producto
 from .usuario import Usuario
@@ -13,6 +14,7 @@ __all__ = [
     "DetalleVenta",
     "DomainError",
     "EstadoVenta",
+    "Factura",
     "ItemCarrito",
     "MetodoPago",
     "MovimientoInventario",
